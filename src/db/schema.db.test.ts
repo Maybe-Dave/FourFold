@@ -298,9 +298,10 @@ describe("FourFold Stage 2 database schema", () => {
     const ctx = await getSeedContext(client);
 
     // Prepare a valid Sunday service, adults list, and teenager member for later assertions.
+    // Use 2030 dates so tests never collide with Stage 3 dummy data.
     const sundayRes = await client.query<{ id: string }>(
       `INSERT INTO public.services (branch_id, kind, service_date, start_time, name)
-       VALUES ($1, 'sunday', '2026-12-27', '08:00', 'Sunday Service')
+       VALUES ($1, 'sunday', '2030-12-22', '08:00', 'Sunday Service')
        RETURNING id`,
       [ctx.branchId]
     );
@@ -308,7 +309,7 @@ describe("FourFold Stage 2 database schema", () => {
 
     const midweekRes = await client.query<{ id: string }>(
       `INSERT INTO public.services (branch_id, kind, service_date, start_time, name)
-       VALUES ($1, 'midweek', '2026-12-23', '18:00', 'Midweek Service')
+       VALUES ($1, 'midweek', '2030-12-25', '18:00', 'Midweek Service')
        RETURNING id`,
       [ctx.branchId]
     );
@@ -422,14 +423,14 @@ describe("FourFold Stage 2 database schema", () => {
       /titles_ends_on_after_starts_on/
     );
 
-    // 7. A Sunday service dated on a Wednesday (2026-12-23 is a Wednesday)
+    // 7. A Sunday service dated on a Wednesday (2030-12-25 is a Wednesday)
     await expectSavepointError(
       client,
       "sp_sunday_on_wednesday",
       () =>
         client.query(
           `INSERT INTO public.services (branch_id, kind, service_date, start_time, name)
-           VALUES ($1, 'sunday', '2026-12-23', '08:00', 'Invalid Sunday')`,
+           VALUES ($1, 'sunday', '2030-12-25', '08:00', 'Invalid Sunday')`,
           [ctx.branchId]
         ),
       /services_sunday_must_be_sunday/
@@ -470,10 +471,10 @@ describe("FourFold Stage 2 database schema", () => {
     );
     const teenId = teenRes.rows[0].id;
 
-    // 7. Sunday service on a real Sunday (2026-12-27)
+    // 7. Sunday service on a real Sunday (2030-12-22)
     const sundayRes = await client.query<{ id: string }>(
       `INSERT INTO public.services (branch_id, kind, service_date, start_time, name)
-       VALUES ($1, 'sunday', '2026-12-27', '08:00', 'Valid Sunday')
+       VALUES ($1, 'sunday', '2030-12-22', '08:00', 'Valid Sunday')
        RETURNING id`,
       [ctx.branchId]
     );
@@ -512,7 +513,7 @@ describe("FourFold Stage 2 database schema", () => {
     // 8. Non-negative headcount on a midweek service
     const midweekRes = await client.query<{ id: string }>(
       `INSERT INTO public.services (branch_id, kind, service_date, start_time, name)
-       VALUES ($1, 'midweek', '2026-12-23', '18:00', 'Valid Midweek')
+       VALUES ($1, 'midweek', '2030-12-25', '18:00', 'Valid Midweek')
        RETURNING id`,
       [ctx.branchId]
     );
@@ -530,7 +531,7 @@ describe("FourFold Stage 2 database schema", () => {
 
     const sundayRes = await client.query<{ id: string }>(
       `INSERT INTO public.services (branch_id, kind, service_date, start_time, name)
-       VALUES ($1, 'sunday', '2026-12-27', '08:00', 'Transition Sunday')
+       VALUES ($1, 'sunday', '2030-12-22', '08:00', 'Transition Sunday')
        RETURNING id`,
       [ctx.branchId]
     );
@@ -576,7 +577,7 @@ describe("FourFold Stage 2 database schema", () => {
 
     const sundayRes = await client.query<{ id: string }>(
       `INSERT INTO public.services (branch_id, kind, service_date, start_time, name)
-       VALUES ($1, 'sunday', '2026-12-27', '08:00', 'Locked Sunday')
+       VALUES ($1, 'sunday', '2030-12-22', '08:00', 'Locked Sunday')
        RETURNING id`,
       [ctx.branchId]
     );
@@ -598,7 +599,7 @@ describe("FourFold Stage 2 database schema", () => {
 
     const midweekRes = await client.query<{ id: string }>(
       `INSERT INTO public.services (branch_id, kind, service_date, start_time, name)
-       VALUES ($1, 'midweek', '2026-12-23', '18:00', 'Locked Midweek')
+       VALUES ($1, 'midweek', '2030-12-25', '18:00', 'Locked Midweek')
        RETURNING id`,
       [ctx.branchId]
     );
@@ -655,7 +656,7 @@ describe("FourFold Stage 2 database schema", () => {
     const loginId = await createTempLogin(client, ctx.branchId, "Roster Tester");
     const serviceRes = await client.query<{ id: string }>(
       `INSERT INTO public.services (branch_id, kind, service_date, start_time, name)
-       VALUES ($1, 'sunday', '2026-12-27', '08:00', 'Roster Sunday')
+       VALUES ($1, 'sunday', '2030-12-22', '08:00', 'Roster Sunday')
        RETURNING id`,
       [ctx.branchId]
     );
