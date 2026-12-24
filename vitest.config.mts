@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    exclude: ["node_modules", ".next", "**/*.db.test.ts"],
     clearMocks: true,
     restoreMocks: true,
   },

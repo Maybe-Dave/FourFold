@@ -1,0 +1,800 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: '17.2'
+  }
+  "public": {
+          Tables: {
+            "absence_suggestions": {
+                  Row: {
+                    "attended_before": number,"category": Database["public"]['Enums']["absence_category"],"created_at": string,"id": string,"list_id": string,"member_id": string,"missed_in_a_row": number,"rank": number | null,"sundays_before": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attended_before": number,"category": Database["public"]['Enums']["absence_category"],"created_at"?: string,"id"?: string,"list_id": string,"member_id": string,"missed_in_a_row": number,"rank"?: number | null,"sundays_before": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "attended_before"?: number,"category"?: Database["public"]['Enums']["absence_category"],"created_at"?: string,"id"?: string,"list_id"?: string,"member_id"?: string,"missed_in_a_row"?: number,"rank"?: number | null,"sundays_before"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "absence_suggestions_list_id_fkey"
+      columns: ["list_id"]
+isOneToOne: false
+      referencedRelation: "attendance_lists"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_suggestions_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"activities": {
+                  Row: {
+                    "active": boolean,"branch_id": string,"created_at": string,"id": string,"name": string,"sort_order": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"branch_id": string,"created_at"?: string,"id"?: string,"name": string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"branch_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"sort_order"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "activities_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"attendance_lists": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"assigned_at": string | null,"confirmed_at": string | null,"created_at": string,"id": string,"last_submission_id": string | null,"received_at": string | null,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"status": Database["public"]['Enums']["attendance_list_status"],"submitted_at": string | null,"taker_id": string | null,"updated_at": string,"uploaded_late": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"assigned_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"id"?: string,"last_submission_id"?: string | null,"received_at"?: string | null,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"status"?: Database["public"]['Enums']["attendance_list_status"],"submitted_at"?: string | null,"taker_id"?: string | null,"updated_at"?: string,"uploaded_late"?: boolean
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"assigned_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"id"?: string,"last_submission_id"?: string | null,"received_at"?: string | null,"service_group"?: Database["public"]['Enums']["service_group"],"service_id"?: string,"status"?: Database["public"]['Enums']["attendance_list_status"],"submitted_at"?: string | null,"taker_id"?: string | null,"updated_at"?: string,"uploaded_late"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_lists_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_lists_service_id_fkey"
+      columns: ["service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_lists_taker_id_fkey"
+      columns: ["taker_id"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"attendance_marks": {
+                  Row: {
+                    "created_at": string,"id": string,"list_id": string,"member_id": string,"present": boolean,"unit_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"list_id": string,"member_id": string,"present": boolean,"unit_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"list_id"?: string,"member_id"?: string,"present"?: boolean,"unit_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_marks_list_id_fkey"
+      columns: ["list_id"]
+isOneToOne: false
+      referencedRelation: "attendance_lists"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_marks_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_log": {
+                  Row: {
+                    "action": Database["public"]['Enums']["audit_action"],"changed_at": string,"changed_by": string | null,"created_at": string,"id": string,"new_values": Json | null,"old_values": Json | null,"record_id": string,"table_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": Database["public"]['Enums']["audit_action"],"changed_at"?: string,"changed_by"?: string | null,"created_at"?: string,"id"?: string,"new_values"?: Json | null,"old_values"?: Json | null,"record_id": string,"table_name": string
+                  }
+                  Update: {
+                    "action"?: Database["public"]['Enums']["audit_action"],"changed_at"?: string,"changed_by"?: string | null,"created_at"?: string,"id"?: string,"new_values"?: Json | null,"old_values"?: Json | null,"record_id"?: string,"table_name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"branches": {
+                  Row: {
+                    "active": boolean,"created_at": string,"id": string,"name": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"name": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"name"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"departments": {
+                  Row: {
+                    "active": boolean,"branch_id": string,"created_at": string,"id": string,"name": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"branch_id": string,"created_at"?: string,"id"?: string,"name": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"branch_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "departments_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_audiences": {
+                  Row: {
+                    "created_at": string,"department_id": string | null,"event_id": string,"id": string,"unit_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"department_id"?: string | null,"event_id": string,"id"?: string,"unit_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"department_id"?: string | null,"event_id"?: string,"id"?: string,"unit_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_audiences_department_id_fkey"
+      columns: ["department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_audiences_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_audiences_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "branch_id": string,"cancelled_at": string | null,"created_at": string,"created_by": string | null,"details": string | null,"ends_at": string | null,"for_everyone": boolean,"id": string,"place": string | null,"starts_at": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: string | null,"ends_at"?: string | null,"for_everyone"?: boolean,"id"?: string,"place"?: string | null,"starts_at": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "branch_id"?: string,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: string | null,"ends_at"?: string | null,"for_everyone"?: boolean,"id"?: string,"place"?: string | null,"starts_at"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"follow_up_notes": {
+                  Row: {
+                    "author_id": string,"body": string,"created_at": string,"follow_up_id": string,"id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id": string,"body": string,"created_at"?: string,"follow_up_id": string,"id"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "author_id"?: string,"body"?: string,"created_at"?: string,"follow_up_id"?: string,"id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "follow_up_notes_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follow_up_notes_follow_up_id_fkey"
+      columns: ["follow_up_id"]
+isOneToOne: false
+      referencedRelation: "follow_ups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"follow_ups": {
+                  Row: {
+                    "contacted_at": string | null,"created_at": string,"id": string,"member_id": string,"released_at": string | null,"result": Database["public"]['Enums']["follow_up_result"] | null,"suggestion_id": string | null,"taken_at": string | null,"taken_by": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contacted_at"?: string | null,"created_at"?: string,"id"?: string,"member_id": string,"released_at"?: string | null,"result"?: Database["public"]['Enums']["follow_up_result"] | null,"suggestion_id"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "contacted_at"?: string | null,"created_at"?: string,"id"?: string,"member_id"?: string,"released_at"?: string | null,"result"?: Database["public"]['Enums']["follow_up_result"] | null,"suggestion_id"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "follow_ups_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follow_ups_suggestion_id_fkey"
+      columns: ["suggestion_id"]
+isOneToOne: false
+      referencedRelation: "absence_suggestions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follow_ups_taken_by_fkey"
+      columns: ["taken_by"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"headcounts": {
+                  Row: {
+                    "count": number,"created_at": string,"entered_by": string | null,"id": string,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "count": number,"created_at"?: string,"entered_by"?: string | null,"id"?: string,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "count"?: number,"created_at"?: string,"entered_by"?: string | null,"id"?: string,"service_group"?: Database["public"]['Enums']["service_group"],"service_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "headcounts_entered_by_fkey"
+      columns: ["entered_by"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "headcounts_service_id_fkey"
+      columns: ["service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"login_roles": {
+                  Row: {
+                    "created_at": string,"id": string,"login_id": string,"role": Database["public"]['Enums']["app_role"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"login_id": string,"role": Database["public"]['Enums']["app_role"]
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"login_id"?: string,"role"?: Database["public"]['Enums']["app_role"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "login_roles_login_id_fkey"
+      columns: ["login_id"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"logins": {
+                  Row: {
+                    "active": boolean,"branch_id": string,"created_at": string,"email": string,"full_name": string,"id": string,"member_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"branch_id": string,"created_at"?: string,"email": string,"full_name": string,"id": string,"member_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"branch_id"?: string,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"member_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "logins_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "logins_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"member_departments": {
+                  Row: {
+                    "created_at": string,"department_id": string,"id": string,"member_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"department_id": string,"id"?: string,"member_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"department_id"?: string,"id"?: string,"member_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_departments_department_id_fkey"
+      columns: ["department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "member_departments_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"members": {
+                  Row: {
+                    "address": string | null,"became_member_on": string | null,"birthday": string | null,"branch_id": string,"created_at": string,"email": string | null,"first_visit_on": string | null,"full_name": string,"gender": Database["public"]['Enums']["gender_type"],"id": string,"inactive_reason": Database["public"]['Enums']["inactive_reason_type"] | null,"phone": string,"phone_owner": Database["public"]['Enums']["phone_owner_type"],"status": Database["public"]['Enums']["member_status"],"unit_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"became_member_on"?: string | null,"birthday"?: string | null,"branch_id": string,"created_at"?: string,"email"?: string | null,"first_visit_on"?: string | null,"full_name": string,"gender": Database["public"]['Enums']["gender_type"],"id"?: string,"inactive_reason"?: Database["public"]['Enums']["inactive_reason_type"] | null,"phone": string,"phone_owner"?: Database["public"]['Enums']["phone_owner_type"],"status"?: Database["public"]['Enums']["member_status"],"unit_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"became_member_on"?: string | null,"birthday"?: string | null,"branch_id"?: string,"created_at"?: string,"email"?: string | null,"first_visit_on"?: string | null,"full_name"?: string,"gender"?: Database["public"]['Enums']["gender_type"],"id"?: string,"inactive_reason"?: Database["public"]['Enums']["inactive_reason_type"] | null,"phone"?: string,"phone_owner"?: Database["public"]['Enums']["phone_owner_type"],"status"?: Database["public"]['Enums']["member_status"],"unit_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "members_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "members_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notifications": {
+                  Row: {
+                    "attempts": number,"body": string,"created_at": string,"dedupe_key": string,"email_status": Database["public"]['Enums']["delivery_status"],"id": string,"kind": Database["public"]['Enums']["notification_kind"],"link": string | null,"push_status": Database["public"]['Enums']["delivery_status"],"read_at": string | null,"recipient_login_id": string,"send_at": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"body": string,"created_at"?: string,"dedupe_key": string,"email_status"?: Database["public"]['Enums']["delivery_status"],"id"?: string,"kind": Database["public"]['Enums']["notification_kind"],"link"?: string | null,"push_status"?: Database["public"]['Enums']["delivery_status"],"read_at"?: string | null,"recipient_login_id": string,"send_at": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"body"?: string,"created_at"?: string,"dedupe_key"?: string,"email_status"?: Database["public"]['Enums']["delivery_status"],"id"?: string,"kind"?: Database["public"]['Enums']["notification_kind"],"link"?: string | null,"push_status"?: Database["public"]['Enums']["delivery_status"],"read_at"?: string | null,"recipient_login_id"?: string,"send_at"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_recipient_login_id_fkey"
+      columns: ["recipient_login_id"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"device_description": string | null,"endpoint": string,"id": string,"login_id": string,"p256dh": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"device_description"?: string | null,"endpoint": string,"id"?: string,"login_id": string,"p256dh": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"device_description"?: string | null,"endpoint"?: string,"id"?: string,"login_id"?: string,"p256dh"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_login_id_fkey"
+      columns: ["login_id"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"registrations": {
+                  Row: {
+                    "address": string | null,"birthday": string | null,"branch_id": string,"created_at": string,"created_member_id": string | null,"email": string | null,"first_visit_on": string | null,"full_name": string,"gender": Database["public"]['Enums']["gender_type"],"id": string,"phone": string,"phone_owner": Database["public"]['Enums']["phone_owner_type"],"possible_match_member_id": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"service_group": Database["public"]['Enums']["service_group"],"service_id": string | null,"status": Database["public"]['Enums']["registration_status"],"submission_id": string,"unit_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"birthday"?: string | null,"branch_id": string,"created_at"?: string,"created_member_id"?: string | null,"email"?: string | null,"first_visit_on"?: string | null,"full_name": string,"gender": Database["public"]['Enums']["gender_type"],"id"?: string,"phone": string,"phone_owner"?: Database["public"]['Enums']["phone_owner_type"],"possible_match_member_id"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"service_group": Database["public"]['Enums']["service_group"],"service_id"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"submission_id": string,"unit_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"birthday"?: string | null,"branch_id"?: string,"created_at"?: string,"created_member_id"?: string | null,"email"?: string | null,"first_visit_on"?: string | null,"full_name"?: string,"gender"?: Database["public"]['Enums']["gender_type"],"id"?: string,"phone"?: string,"phone_owner"?: Database["public"]['Enums']["phone_owner_type"],"possible_match_member_id"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"service_group"?: Database["public"]['Enums']["service_group"],"service_id"?: string | null,"status"?: Database["public"]['Enums']["registration_status"],"submission_id"?: string,"unit_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "registrations_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_created_member_id_fkey"
+      columns: ["created_member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_possible_match_member_id_fkey"
+      columns: ["possible_match_member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_service_id_fkey"
+      columns: ["service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "registrations_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"roster_entries": {
+                  Row: {
+                    "activity_id": string,"created_at": string,"id": string,"login_id": string,"note": string | null,"service_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "activity_id": string,"created_at"?: string,"id"?: string,"login_id": string,"note"?: string | null,"service_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "activity_id"?: string,"created_at"?: string,"id"?: string,"login_id"?: string,"note"?: string | null,"service_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "roster_entries_activity_id_fkey"
+      columns: ["activity_id"]
+isOneToOne: false
+      referencedRelation: "activities"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roster_entries_login_id_fkey"
+      columns: ["login_id"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "roster_entries_service_id_fkey"
+      columns: ["service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"services": {
+                  Row: {
+                    "branch_id": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["service_kind"],"name": string,"service_date": string,"start_time": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["service_kind"],"name": string,"service_date": string,"start_time"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "branch_id"?: string,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["service_kind"],"name"?: string,"service_date"?: string,"start_time"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "services_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"settings": {
+                  Row: {
+                    "alert_delay_hours": number,"branch_id": string,"check_in_missed": number,"created_at": string,"first_timer_streak": number,"id": string,"long_absent_missed": number,"max_suggestions": number,"regular_min_attended": number,"regular_window": number,"rest_days": number,"short_history_min_percent": number,"short_history_min_sundays": number,"slipping_missed": number,"slipping_window": number,"timezone": string,"updated_at": string,"urgent_missed": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alert_delay_hours"?: number,"branch_id": string,"check_in_missed"?: number,"created_at"?: string,"first_timer_streak"?: number,"id"?: string,"long_absent_missed"?: number,"max_suggestions"?: number,"regular_min_attended"?: number,"regular_window"?: number,"rest_days"?: number,"short_history_min_percent"?: number,"short_history_min_sundays"?: number,"slipping_missed"?: number,"slipping_window"?: number,"timezone"?: string,"updated_at"?: string,"urgent_missed"?: number
+                  }
+                  Update: {
+                    "alert_delay_hours"?: number,"branch_id"?: string,"check_in_missed"?: number,"created_at"?: string,"first_timer_streak"?: number,"id"?: string,"long_absent_missed"?: number,"max_suggestions"?: number,"regular_min_attended"?: number,"regular_window"?: number,"rest_days"?: number,"short_history_min_percent"?: number,"short_history_min_sundays"?: number,"slipping_missed"?: number,"slipping_window"?: number,"timezone"?: string,"updated_at"?: string,"urgent_missed"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "settings_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: true
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"special_dates": {
+                  Row: {
+                    "created_at": string,"date": string,"id": string,"kind": Database["public"]['Enums']["special_date_kind"],"label": string,"member_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"date": string,"id"?: string,"kind": Database["public"]['Enums']["special_date_kind"],"label": string,"member_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"date"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["special_date_kind"],"label"?: string,"member_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "special_dates_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"titles": {
+                  Row: {
+                    "created_at": string,"department_id": string | null,"ends_on": string | null,"id": string,"level": Database["public"]['Enums']["title_level"],"member_id": string,"name": string,"starts_on": string,"unit_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"department_id"?: string | null,"ends_on"?: string | null,"id"?: string,"level"?: Database["public"]['Enums']["title_level"],"member_id": string,"name": string,"starts_on": string,"unit_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"department_id"?: string | null,"ends_on"?: string | null,"id"?: string,"level"?: Database["public"]['Enums']["title_level"],"member_id"?: string,"name"?: string,"starts_on"?: string,"unit_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "titles_department_id_fkey"
+      columns: ["department_id"]
+isOneToOne: false
+      referencedRelation: "departments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "titles_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "titles_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"unit_leaders": {
+                  Row: {
+                    "created_at": string,"id": string,"login_id": string,"unit_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"login_id": string,"unit_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"login_id"?: string,"unit_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "unit_leaders_login_id_fkey"
+      columns: ["login_id"]
+isOneToOne: false
+      referencedRelation: "logins"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "unit_leaders_unit_id_fkey"
+      columns: ["unit_id"]
+isOneToOne: false
+      referencedRelation: "units"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"units": {
+                  Row: {
+                    "branch_id": string,"created_at": string,"id": string,"name": string,"required_gender": Database["public"]['Enums']["gender_type"] | null,"service_group": Database["public"]['Enums']["service_group"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "branch_id": string,"created_at"?: string,"id"?: string,"name": string,"required_gender"?: Database["public"]['Enums']["gender_type"] | null,"service_group": Database["public"]['Enums']["service_group"],"updated_at"?: string
+                  }
+                  Update: {
+                    "branch_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"required_gender"?: Database["public"]['Enums']["gender_type"] | null,"service_group"?: Database["public"]['Enums']["service_group"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "units_branch_id_fkey"
+      columns: ["branch_id"]
+isOneToOne: false
+      referencedRelation: "branches"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "health_check":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           }
+          }
+          Enums: {
+            "absence_category": "urgent"|"new"|"check_in"|"slipping"|"long_absent","app_role": "super_admin"|"attendance_taker"|"editor"|"welfare"|"viewer","attendance_list_status": "open"|"confirmed"|"submitted"|"approved","audit_action": "INSERT"|"UPDATE"|"DELETE","delivery_status": "pending"|"sent"|"failed"|"skipped"|"cancelled","follow_up_result": "reached"|"no_answer"|"travelling"|"sick"|"needs_visit"|"moved_away","gender_type": "male"|"female","inactive_reason_type": "moved_away"|"passed_away"|"other","member_status": "first_timer"|"member"|"inactive","notification_kind": "duty_reminder"|"special_date"|"event"|"absentees"|"pending_approval"|"taker_assignment","phone_owner_type": "self"|"parent","registration_status": "pending"|"confirmed"|"rejected","service_group": "adults"|"teens"|"children","service_kind": "sunday"|"midweek"|"friday"|"other","special_date_kind": "wedding_anniversary"|"other","title_level": "leader"|"assistant"|"other"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "absence_category": ["urgent", "new", "check_in", "slipping", "long_absent"],"app_role": ["super_admin", "attendance_taker", "editor", "welfare", "viewer"],"attendance_list_status": ["open", "confirmed", "submitted", "approved"],"audit_action": ["INSERT", "UPDATE", "DELETE"],"delivery_status": ["pending", "sent", "failed", "skipped", "cancelled"],"follow_up_result": ["reached", "no_answer", "travelling", "sick", "needs_visit", "moved_away"],"gender_type": ["male", "female"],"inactive_reason_type": ["moved_away", "passed_away", "other"],"member_status": ["first_timer", "member", "inactive"],"notification_kind": ["duty_reminder", "special_date", "event", "absentees", "pending_approval", "taker_assignment"],"phone_owner_type": ["self", "parent"],"registration_status": ["pending", "confirmed", "rejected"],"service_group": ["adults", "teens", "children"],"service_kind": ["sunday", "midweek", "friday", "other"],"special_date_kind": ["wedding_anniversary", "other"],"title_level": ["leader", "assistant", "other"]
+          }
+        }
+} as const
