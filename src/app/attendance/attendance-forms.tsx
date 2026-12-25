@@ -4,16 +4,15 @@ import {
   startTransition,
   useActionState,
   useState,
+  useTransition,
   type FormEvent,
 } from "react";
 import type { Enums } from "@/lib/supabase/database.types";
 import {
-  approveAttendanceListAction,
   assignAttendanceTakerAction,
   confirmAttendanceListAction,
   createServiceAction,
-  prepareSundayAction,
-  reopenAttendanceListAction,
+  reviewAttendanceListAction,
   saveHeadcountsAction,
   submitAttendanceListAction,
   type AttendanceActionState,
@@ -38,25 +37,6 @@ function ActionMessage({ state }: { state: AttendanceActionState }) {
   if (!state.message) return null;
   return (
     <p role={state.status === "error" ? "alert" : "status"}>{state.message}</p>
-  );
-}
-
-export function PrepareSundayForm() {
-  const [state, action, pending] = useActionState(
-    prepareSundayAction,
-    INITIAL_STATE
-  );
-  return (
-    <form onSubmit={(event) => submitWithoutReset(event, action)}>
-      <label>
-        Sunday date
-        <input name="service_date" type="date" required />
-      </label>
-      <button type="submit" disabled={pending}>
-        {pending ? "Preparing..." : "Prepare a Sunday"}
-      </button>
-      <ActionMessage state={state} />
-    </form>
   );
 }
 
@@ -209,7 +189,7 @@ export function AttendanceSubmissionForm({
         ))}
       </ul>
       <button type="submit" disabled={pending}>
-        {pending ? "Saving..." : "Submit attendance"}
+        {pending ? "Saving..." : "Save"}
       </button>
       <ActionMessage state={state} />
       {state.status === "success" && state.skippedPeople?.length ? (
@@ -228,73 +208,119 @@ export function AttendanceSubmissionForm({
   );
 }
 
-export function ApproveListForm({
+export function AttendanceListReviewForms({
   listId,
   revision,
+  status,
 }: {
   listId: string;
   revision: number;
+  status: Enums<"attendance_list_status">;
 }) {
   const [state, action, pending] = useActionState(
-    approveAttendanceListAction,
+    reviewAttendanceListAction,
     INITIAL_STATE
   );
   return (
     <form onSubmit={(event) => submitWithoutReset(event, action)}>
       <input type="hidden" name="list_id" value={listId} />
       <input type="hidden" name="expected_revision" value={revision} />
-      <button type="submit" disabled={pending}>
-        {pending ? "Approving..." : "Approve list"}
-      </button>
-      <ActionMessage state={state} />
-    </form>
-  );
-}
-
-export function ReopenListForm({ listId }: { listId: string }) {
-  const [state, action, pending] = useActionState(
-    reopenAttendanceListAction,
-    INITIAL_STATE
-  );
-  return (
-    <form onSubmit={(event) => submitWithoutReset(event, action)}>
-      <input type="hidden" name="list_id" value={listId} />
-      <button type="submit" disabled={pending}>
-        {pending ? "Reopening..." : "Reopen list"}
-      </button>
+      <input
+        type="hidden"
+        name="review_action"
+        value={status === "approved" ? "reopen" : "approve"}
+      />
+      {status === "submitted" ? (
+        <button type="submit" disabled={pending}>
+          {pending ? "Approving..." : "Approve list"}
+        </button>
+      ) : null}
+      {status === "approved" ? (
+        <button type="submit" disabled={pending}>
+          {pending ? "Reopening..." : "Reopen list"}
+        </button>
+      ) : null}
       <ActionMessage state={state} />
     </form>
   );
 }
 
 export function CreateServiceForm() {
-  const [state, action, pending] = useActionState(
-    createServiceAction,
-    INITIAL_STATE
-  );
+  const [state, setState] = useState(INITIAL_STATE);
+  const [pending, startCreateTransition] = useTransition();
+  const [kind, setKind] = useState("");
+  const [serviceDate, setServiceDate] = useState("");
+  const isNonFriday =
+    kind === "friday" &&
+    serviceDate !== "" &&
+    new Date(`${serviceDate}T00:00:00.000Z`).getUTCDay() !== 5;
+
   return (
-    <form onSubmit={(event) => submitWithoutReset(event, action)}>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        startCreateTransition(async () => {
+          const result = await createServiceAction(state, formData);
+          setState(result);
+          if (result.status === "success") {
+            form.reset();
+            setKind("");
+            setServiceDate("");
+          }
+        });
+      }}
+    >
       <h2>Add a service</h2>
       <label>
-        Name
-        <input name="name" maxLength={120} required />
-      </label>
-      <label>
         Type
-        <select name="kind" defaultValue="midweek">
-          <option value="midweek">Midweek</option>
+        <select
+          name="kind"
+          value={kind}
+          onChange={(event) => setKind(event.target.value)}
+          required
+        >
+          <option value="" disabled>
+            Choose a type
+          </option>
+          <option value="sunday">Sunday</option>
           <option value="friday">Friday</option>
+          <option value="midweek">Midweek</option>
           <option value="other">Other</option>
         </select>
       </label>
       <label>
         Date
-        <input name="service_date" type="date" required />
+        <input
+          name="service_date"
+          type="date"
+          value={serviceDate}
+          onChange={(event) => setServiceDate(event.target.value)}
+          required
+        />
       </label>
-      <label>
-        Start time
-        <input name="start_time" type="time" />
-      </label>
+      {kind !== "" && kind !== "sunday" ? (
+        <>
+          <label>
+            Name
+            <input
+              name="name"
+              maxLength={120}
+              required={kind === "other"}
+            />
+          </label>
+          <label>
+            Start time (optional)
+            <input name="start_time" type="time" />
+          </label>
+          {isNonFriday ? (
+            <p role="status">
+              This date is not a Friday. You can still add the service.
+            </p>
+          ) : null}
+        </>
+      ) : null}
       <button type="submit" disabled={pending}>
         {pending ? "Adding..." : "Add service"}
       </button>
@@ -357,7 +383,7 @@ export function HeadcountForm({
         />
       </label>
       <button type="submit" disabled={pending}>
-        {pending ? "Saving..." : "Save all three headcounts"}
+        {pending ? "Saving..." : "Save"}
       </button>
       <ActionMessage state={state} />
     </form>

@@ -25,6 +25,18 @@ function field(formData: FormData, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function validTime(value: string): boolean {
+  if (!/^\d{2}:\d{2}$/.test(value)) return false;
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours <= 23 && minutes <= 59;
+}
+
 function failure(
   message: string,
   submissionToken?: string
@@ -87,25 +99,6 @@ function resultSkippedPeople(
   });
 }
 
-export async function prepareSundayAction(
-  _previousState: AttendanceActionState,
-  formData: FormData
-): Promise<AttendanceActionState> {
-  const { supabase } = await requireEditorOrSuperAdmin();
-  const serviceDate = field(formData, "service_date");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(serviceDate)) {
-    return failure("Choose a valid Sunday date.");
-  }
-
-  const { error } = await supabase.rpc("admin_prepare_sunday", {
-    p_service_date: serviceDate,
-  });
-  if (error) return databaseFailure(error.code);
-
-  revalidatePath("/attendance");
-  return { status: "success", message: "Sunday lists are ready." };
-}
-
 export async function assignAttendanceTakerAction(
   _previousState: AttendanceActionState,
   formData: FormData
@@ -123,6 +116,7 @@ export async function assignAttendanceTakerAction(
   });
   if (error) return databaseFailure(error.code);
 
+  revalidatePath(`/attendance/lists/${listId}`);
   revalidatePath("/attendance");
   return { status: "success", message: "Attendance taker assigned." };
 }
@@ -238,7 +232,7 @@ export async function submitAttendanceListAction(
 
   revalidatePath(`/attendance/lists/${listId}`);
   revalidatePath("/attendance");
-  revalidatePath("/attendance/services");
+  revalidatePath("/attendance/totals");
   return {
     status: "success",
     message,
@@ -275,7 +269,7 @@ export async function approveAttendanceListAction(
 
   revalidatePath(`/attendance/lists/${listId}`);
   revalidatePath("/attendance");
-  revalidatePath("/attendance/services");
+  revalidatePath("/attendance/totals");
   return {
     status: "success",
     message: `Attendance approved. ${data} registration(s) are still waiting for review.`,
@@ -297,7 +291,22 @@ export async function reopenAttendanceListAction(
 
   revalidatePath(`/attendance/lists/${listId}`);
   revalidatePath("/attendance");
+  revalidatePath("/attendance/totals");
   return { status: "success", message: "Attendance list reopened." };
+}
+
+export async function reviewAttendanceListAction(
+  previousState: AttendanceActionState,
+  formData: FormData
+): Promise<AttendanceActionState> {
+  const action = field(formData, "review_action");
+  if (action === "approve") {
+    return approveAttendanceListAction(previousState, formData);
+  }
+  if (action === "reopen") {
+    return reopenAttendanceListAction(previousState, formData);
+  }
+  return failure("Choose a valid attendance action.");
 }
 
 export async function saveHeadcountsAction(
@@ -334,7 +343,9 @@ export async function saveHeadcountsAction(
     return databaseFailure(error.code);
   }
 
-  revalidatePath("/attendance/services");
+  revalidatePath(`/attendance/services/${serviceId}`);
+  revalidatePath("/attendance");
+  revalidatePath("/attendance/totals");
   return { status: "success", message: "Headcounts saved." };
 }
 
@@ -348,13 +359,36 @@ export async function createServiceAction(
   const serviceDate = field(formData, "service_date");
   const startTime = field(formData, "start_time");
 
-  if (
-    !name ||
-    name.length > 120 ||
-    !["midweek", "friday", "other"].includes(kind) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(serviceDate) ||
-    (startTime !== "" && !/^\d{2}:\d{2}$/.test(startTime))
-  ) {
+  if (!["sunday", "friday", "midweek", "other"].includes(kind)) {
+    return failure("Choose a service type.");
+  }
+  if (!validDate(serviceDate)) {
+    return failure("Choose a valid service date.");
+  }
+
+  if (kind === "sunday") {
+    const weekday = new Date(`${serviceDate}T00:00:00.000Z`).getUTCDay();
+    if (weekday !== 0) return failure("Choose a Sunday date.");
+
+    const { error } = await supabase.rpc("admin_prepare_sunday", {
+      p_service_date: serviceDate,
+    });
+    if (error) return databaseFailure(error.code);
+
+    revalidatePath("/attendance");
+    revalidatePath("/attendance/totals");
+    return { status: "success", message: "Sunday lists are ready." };
+  }
+
+  if (startTime !== "" && !validTime(startTime)) {
+    return failure("Enter a valid service start time.");
+  }
+  if (kind === "other" && !name) {
+    return failure("Enter a name for this service.");
+  }
+  const serviceName =
+    name || (kind === "friday" ? "Friday service" : "Midweek service");
+  if (serviceName.length > 120) {
     return failure("Check the service details and try again.");
   }
 
@@ -362,6 +396,7 @@ export async function createServiceAction(
     .from("branches")
     .select("id")
     .eq("name", "Main Branch")
+    .eq("active", true)
     .limit(1)
     .maybeSingle();
   if (branchError || !branch) {
@@ -373,7 +408,7 @@ export async function createServiceAction(
     kind: kind as Enums<"service_kind">,
     service_date: serviceDate,
     start_time: startTime || null,
-    name,
+    name: serviceName,
   });
   if (error) {
     return error.code === "23505"
@@ -381,6 +416,6 @@ export async function createServiceAction(
       : databaseFailure(error.code);
   }
 
-  revalidatePath("/attendance/services");
+  revalidatePath("/attendance");
   return { status: "success", message: "Service added." };
 }

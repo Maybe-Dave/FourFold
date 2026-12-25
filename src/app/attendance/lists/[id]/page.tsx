@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { requireActiveLogin } from "@/lib/auth";
 import {
-  ApproveListForm,
+  AttendanceListReviewForms,
   AttendanceSubmissionForm,
   ConfirmListForm,
-  ReopenListForm,
   type AttendancePerson,
 } from "../../attendance-forms";
 
@@ -27,7 +27,10 @@ export default async function AttendanceListPage({
   if (!UUID_PATTERN.test(id)) notFound();
 
   const { supabase, user } = await requireActiveLogin();
-  const [{ data: summaries, error: summaryError }, { data: roles, error: roleError }] =
+  const [
+    { data: summaries, error: summaryError },
+    { data: roles, error: roleError },
+  ] =
     await Promise.all([
       supabase.rpc("attendance_list_summary", { p_list_id: id }),
       supabase.from("login_roles").select("role").eq("login_id", user.id),
@@ -43,7 +46,22 @@ export default async function AttendanceListPage({
   }
   const summary = summaries[0];
   if (!summary) notFound();
-
+  const { data: service, error: serviceError } = await supabase
+    .from("services")
+    .select("name")
+    .eq("id", summary.service_id)
+    .maybeSingle();
+  if (serviceError || !service) {
+    return (
+      <main>
+        <h1>Attendance list</h1>
+        <p role="alert">Could not load the service details. Please refresh and try again.</p>
+        <p>
+          <Link href="/attendance">Back to Attendance</Link>
+        </p>
+      </main>
+    );
+  }
   const approved = summary.list_status === "approved";
   const { data: rows, error: peopleError } = approved
     ? await supabase.rpc("attendance_approved_list_people", { p_list_id: id })
@@ -66,12 +84,12 @@ export default async function AttendanceListPage({
 
   return (
     <main>
-      <h1>
-        {summary.service_date} — {GROUP_LABELS[summary.service_group]}
-      </h1>
+      <h1>{service.name}</h1>
+      <p>{summary.service_date} — {GROUP_LABELS[summary.service_group]}</p>
       <p>Status: {summary.list_status}</p>
       <p>Registrations waiting for review: {summary.pending_registrations}</p>
       {summary.uploaded_late ? <p>This list was uploaded late.</p> : null}
+      <h2>What to record</h2>
       {summary.list_status === "open" || summary.list_status === "confirmed" ? (
         isAssignedTaker ? <ConfirmListForm listId={id} /> : null
       ) : null}
@@ -94,10 +112,16 @@ export default async function AttendanceListPage({
       ) : (
         <p>You can view this list after an editor approves it.</p>
       )}
-      {!approved && summary.list_status === "submitted" && canManage ? (
-        <ApproveListForm listId={id} revision={summary.revision} />
+      {canManage ? (
+        <AttendanceListReviewForms
+          listId={id}
+          revision={summary.revision}
+          status={summary.list_status}
+        />
       ) : null}
-      {approved && canManage ? <ReopenListForm listId={id} /> : null}
+      <p>
+        <Link href="/attendance">Back to Attendance</Link>
+      </p>
     </main>
   );
 }
