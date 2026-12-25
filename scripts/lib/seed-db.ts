@@ -483,6 +483,17 @@ export async function applySeedInCurrentTransaction(
     "ON CONFLICT (service_id, service_group) DO NOTHING"
   );
 
+  for (const list of dataset.attendanceLists.filter(
+    (attendanceList) => attendanceList.serviceDate === "2026-12-20"
+  )) {
+    await client.query(
+      `SELECT private.recompute_absence_suggestions(
+         $1::uuid,
+         pg_catalog.clock_timestamp()
+       )`,
+      [list.id]
+    );
+  }
 }
 
 export async function restoreSeededMembers(

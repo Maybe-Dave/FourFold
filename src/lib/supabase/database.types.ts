@@ -11,14 +11,14 @@ export type Database = {
           Tables: {
             "absence_suggestions": {
                   Row: {
-                    "attended_before": number,"category": Database["public"]['Enums']["absence_category"],"created_at": string,"id": string,"list_id": string,"member_id": string,"missed_in_a_row": number,"rank": number | null,"sundays_before": number,"updated_at": string
+                    "attended_before": number,"category": Database["public"]['Enums']["absence_category"],"created_at": string,"id": string,"is_current": boolean,"list_id": string,"member_id": string,"missed_in_a_row": number,"rank": number | null,"sundays_before": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attended_before": number,"category": Database["public"]['Enums']["absence_category"],"created_at"?: string,"id"?: string,"list_id": string,"member_id": string,"missed_in_a_row": number,"rank"?: number | null,"sundays_before": number,"updated_at"?: string
+                    "attended_before": number,"category": Database["public"]['Enums']["absence_category"],"created_at"?: string,"id"?: string,"is_current"?: boolean,"list_id": string,"member_id": string,"missed_in_a_row": number,"rank"?: number | null,"sundays_before": number,"updated_at"?: string
                   }
                   Update: {
-                    "attended_before"?: number,"category"?: Database["public"]['Enums']["absence_category"],"created_at"?: string,"id"?: string,"list_id"?: string,"member_id"?: string,"missed_in_a_row"?: number,"rank"?: number | null,"sundays_before"?: number,"updated_at"?: string
+                    "attended_before"?: number,"category"?: Database["public"]['Enums']["absence_category"],"created_at"?: string,"id"?: string,"is_current"?: boolean,"list_id"?: string,"member_id"?: string,"missed_in_a_row"?: number,"rank"?: number | null,"sundays_before"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -259,14 +259,14 @@ isOneToOne: false
                   ]
                 },"follow_ups": {
                   Row: {
-                    "contacted_at": string | null,"created_at": string,"id": string,"member_id": string,"released_at": string | null,"result": Database["public"]['Enums']["follow_up_result"] | null,"suggestion_id": string | null,"taken_at": string | null,"taken_by": string | null,"updated_at": string
+                    "contacted_at": string | null,"created_at": string,"id": string,"member_id": string,"released_at": string | null,"result": Database["public"]['Enums']["follow_up_result"] | null,"revision": number,"source_list_id": string | null,"suggestion_id": string | null,"taken_at": string | null,"taken_by": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contacted_at"?: string | null,"created_at"?: string,"id"?: string,"member_id": string,"released_at"?: string | null,"result"?: Database["public"]['Enums']["follow_up_result"] | null,"suggestion_id"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null,"updated_at"?: string
+                    "contacted_at"?: string | null,"created_at"?: string,"id"?: string,"member_id": string,"released_at"?: string | null,"result"?: Database["public"]['Enums']["follow_up_result"] | null,"revision"?: number,"source_list_id"?: string | null,"suggestion_id"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "contacted_at"?: string | null,"created_at"?: string,"id"?: string,"member_id"?: string,"released_at"?: string | null,"result"?: Database["public"]['Enums']["follow_up_result"] | null,"suggestion_id"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null,"updated_at"?: string
+                    "contacted_at"?: string | null,"created_at"?: string,"id"?: string,"member_id"?: string,"released_at"?: string | null,"result"?: Database["public"]['Enums']["follow_up_result"] | null,"revision"?: number,"source_list_id"?: string | null,"suggestion_id"?: string | null,"taken_at"?: string | null,"taken_by"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -274,6 +274,12 @@ isOneToOne: false
       columns: ["member_id"]
 isOneToOne: false
       referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "follow_ups_source_list_id_fkey"
+      columns: ["source_list_id"]
+isOneToOne: false
+      referencedRelation: "attendance_lists"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "follow_ups_suggestion_id_fkey"
@@ -793,6 +799,58 @@ isOneToOne: false
       } },
 "submit_registration":
 { Args: { "p_address": string,"p_birthday": string,"p_email": string,"p_full_name": string,"p_gender": Database["public"]['Enums']["gender_type"],"p_phone": string,"p_service_group": Database["public"]['Enums']["service_group"],"p_submission_id": string }; Returns: undefined
+                           },
+"welfare_add_follow_up_note":
+{ Args: { "p_body": string,"p_follow_up_id": string }; Returns: Json
+                           },
+"welfare_latest_list":
+{ Args: { "p_service_group": Database["public"]['Enums']["service_group"] }; Returns: {
+              "list_id": string,"reopened_date": string,"service_date": string
+            }[]
+                           },
+"welfare_list_absentees":
+{ Args: { "p_list_id": string,"p_unit_id"?: string }; Returns: {
+              "attended_before": number,"category": Database["public"]['Enums']["absence_category"],"full_name": string,"member_id": string,"member_status": Database["public"]['Enums']["member_status"],"missed_in_a_row": number,"open_follow_up_id": string,"open_taken_by": string,"open_taken_by_name": string,"phone": string,"phone_owner": Database["public"]['Enums']["phone_owner_type"],"result": Database["public"]['Enums']["follow_up_result"],"result_contacted_at": string,"result_follow_up_id": string,"result_recorded_by": string,"result_recorded_by_name": string,"suggestion_rank": number,"sundays_before": number,"unit_id": string,"unit_name": string
+            }[]
+                           },
+"welfare_member_details":
+{ Args: { "p_member_id": string }; Returns: {
+              "full_name": string,"member_id": string,"member_status": Database["public"]['Enums']["member_status"],"phone": string,"phone_owner": Database["public"]['Enums']["phone_owner_type"],"service_group": Database["public"]['Enums']["service_group"],"unit_id": string,"unit_name": string
+            }[]
+                           },
+"welfare_member_follow_ups":
+{ Args: { "p_member_id": string }; Returns: {
+              "contacted_at": string,"follow_up_id": string,"released_at": string,"result": Database["public"]['Enums']["follow_up_result"],"revision": number,"source_service_date": string,"taken_at": string,"taken_by": string,"taken_by_name": string
+            }[]
+                           },
+"welfare_member_notes":
+{ Args: { "p_member_id": string }; Returns: {
+              "author_id": string,"author_name": string,"body": string,"created_at": string,"follow_up_id": string,"note_id": string
+            }[]
+                           },
+"welfare_member_sundays":
+{ Args: { "p_member_id": string }; Returns: {
+              "present": boolean,"service_date": string
+            }[]
+                           },
+"welfare_open_follow_ups":
+{ Args: { "p_service_group": Database["public"]['Enums']["service_group"],"p_unit_id"?: string }; Returns: {
+              "follow_up_id": string,"full_name": string,"member_id": string,"phone": string,"phone_owner": Database["public"]['Enums']["phone_owner_type"],"revision": number,"source_list_id": string,"source_service_date": string,"taken_at": string,"taken_by": string,"taken_by_name": string,"unit_id": string,"unit_name": string
+            }[]
+                           },
+"welfare_record_follow_up_result":
+{ Args: { "p_expected_revision": number,"p_follow_up_id": string,"p_result": Database["public"]['Enums']["follow_up_result"] }; Returns: Json
+                           },
+"welfare_release_follow_up":
+{ Args: { "p_expected_revision": number,"p_follow_up_id": string }; Returns: Json
+                           },
+"welfare_take_follow_up":
+{ Args: { "p_list_id": string,"p_member_id": string }; Returns: Json
+                           },
+"welfare_units":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "service_group": Database["public"]['Enums']["service_group"],"unit_id": string,"unit_name": string
+            }[]
                            }
           }
           Enums: {

@@ -184,12 +184,21 @@ async function loadFixture(): Promise<Fixture> {
     )
   ).id;
 
+  // The seed recomputes suggestions for the 2026-12-20 adults list, so these
+  // two members may already have a current suggestion on it. Upsert onto the
+  // existing row (unique on list_id, member_id) instead of inserting a new one.
   const suggestionIds = await client.query<{ id: string; member_id: string }>(
     `INSERT INTO public.absence_suggestions
-       (list_id, member_id, category, missed_in_a_row, attended_before, sundays_before)
+       (list_id, member_id, category, missed_in_a_row, attended_before, sundays_before, is_current)
      VALUES
-       ($1, $2, 'urgent', 3, 5, 8),
-       ($1, $3, 'check_in', 2, 6, 8)
+       ($1, $2, 'urgent', 3, 5, 8, true),
+       ($1, $3, 'check_in', 2, 6, 8, true)
+     ON CONFLICT (list_id, member_id) DO UPDATE
+       SET category = EXCLUDED.category,
+           missed_in_a_row = EXCLUDED.missed_in_a_row,
+           attended_before = EXCLUDED.attended_before,
+           sundays_before = EXCLUDED.sundays_before,
+           is_current = true
      RETURNING id, member_id`,
     [approvedListId, youthMemberId, womenMemberId]
   );
@@ -617,9 +626,52 @@ describe("Stage 4 database permissions", () => {
     await check("unit_leader", "Youth leader sees no other-unit suggestion", () =>
       zeroFor(leader, "SELECT count(*)::text AS count FROM public.absence_suggestions WHERE id = $1", [fixture.womenSuggestionId])
     );
+    await check("unit_leader", "welfare unit list contains only assigned units", async () => {
+      await asUser(leader, async () => {
+        const result = await client.query<{ unit_id: string }>(
+          "SELECT unit_id FROM public.welfare_units()"
+        );
+        expect(result.rows.map(({ unit_id }) => unit_id)).toEqual([
+          fixture.youthUnitId,
+        ]);
+      });
+    });
+    await check("unit_leader", "unit leader cannot fetch another unit's welfare list", async () => {
+      await asUser(leader, () =>
+        expectDatabaseErrorCode("42501", () =>
+          client.query(
+            "SELECT * FROM public.welfare_list_absentees($1, $2)",
+            [fixture.approvedListId, fixture.womenUnitId]
+          )
+        )
+      );
+    });
     await check("unit_leader", "unit leader cannot read private notes", () =>
       zeroFor(leader, "SELECT count(*)::text AS count FROM public.follow_up_notes WHERE id = $1", [fixture.noteId])
     );
+    await check("unit_leader", "unit leader cannot call private-note reader", async () => {
+      await asUser(leader, () =>
+        expectDatabaseErrorCode("42501", () =>
+          client.query(
+            "SELECT * FROM public.welfare_member_notes($1)",
+            [fixture.youthMemberId]
+          )
+        )
+      );
+    });
+    await check("unit_leader", "unit leader welfare history contains no note metadata", async () => {
+      await asUser(leader, async () => {
+        const result = await client.query(
+          "SELECT * FROM public.welfare_member_follow_ups($1)",
+          [fixture.youthMemberId]
+        );
+        const columns = result.fields.map(({ name }) => name.toLowerCase());
+        expect(columns.some((name) => name.includes("note"))).toBe(false);
+        expect(columns).not.toContain("body");
+        expect(columns).not.toContain("author_id");
+        expect(columns).not.toContain("created_at");
+      });
+    });
     await check("unit_leader", "unit leader reads only their own unit link", () =>
       countFor(leader, "SELECT count(*)::text AS count FROM public.unit_leaders WHERE login_id = $1", [fixture.leaderId])
     );

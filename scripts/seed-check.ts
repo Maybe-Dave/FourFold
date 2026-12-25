@@ -132,6 +132,35 @@ async function main() {
       [seedListIds]
     );
 
+    const welfareGroups = await client.query<{
+      service_group: string;
+      category: string;
+      people: string;
+      ranked: string;
+    }>(
+      `SELECT
+         al.service_group::text,
+         COALESCE(sug.category::text, 'none') AS category,
+         count(DISTINCT m.id)::text AS people,
+         count(DISTINCT m.id) FILTER (WHERE sug.rank IS NOT NULL)::text AS ranked
+       FROM public.attendance_lists AS al
+       JOIN public.services AS s ON s.id = al.service_id
+       JOIN public.attendance_marks AS am ON am.list_id = al.id
+       JOIN public.members AS m ON m.id = am.member_id
+       LEFT JOIN public.absence_suggestions AS sug
+         ON sug.list_id = al.id
+        AND sug.member_id = m.id
+        AND sug.is_current
+       WHERE al.id = ANY($1::uuid[])
+         AND al.status = 'approved'
+         AND s.service_date = '2026-12-20'
+         AND NOT am.present
+         AND m.status <> 'inactive'
+       GROUP BY al.service_group, sug.category
+       ORDER BY al.service_group, sug.category NULLS LAST`,
+      [seedListIds]
+    );
+
     const testPeopleRes = await client.query<{
       full_name: string;
       pattern: string;
@@ -201,6 +230,35 @@ async function main() {
     for (const row of lastSunday.rows) {
       console.log(
         `${row.service_group}: present=${row.present}, absent=${row.absent}, total=${row.total}`
+      );
+    }
+
+    console.log("=== WELFARE GROUPS ON 2026-12-20 ===");
+    const categories = [
+      "urgent",
+      "new",
+      "check_in",
+      "slipping",
+      "long_absent",
+      "none",
+    ];
+    for (const group of ["adults", "teens", "children"]) {
+      const countsByCategory = new Map<string, string>();
+      for (const result of welfareGroups.rows) {
+        if (result.service_group === group) {
+          countsByCategory.set(
+            result.category,
+            `people=${result.people}, ranked=${result.ranked}`
+          );
+        }
+      }
+      console.log(
+        `${group}: ${categories
+          .map(
+            (category) =>
+              `${category} (${countsByCategory.get(category) ?? "people=0, ranked=0"})`
+          )
+          .join("; ")}`
       );
     }
 

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { signOutAction } from "@/app/auth-actions";
 import { requireActiveLogin } from "@/lib/auth";
 
@@ -38,11 +39,17 @@ export default async function AccountPage() {
   if (!login.active) {
     redirect("/login");
   }
+  const canOpenWelfare =
+    unitIds.length > 0 ||
+    roles.some(
+      ({ role }) => role === "welfare" || role === "super_admin"
+    );
 
   return (
     <main>
       <h1>Your FourFold account</h1>
       <p>{login.full_name}</p>
+      {canOpenWelfare ? <p><Link href="/welfare">Welfare follow-up</Link></p> : null}
       <h2>Roles</h2>
       {roles && roles.length > 0 ? (
         <ul>
