@@ -673,38 +673,65 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "health_check":
+            "admin_confirm_registration_existing":
+{ Args: { "p_member_id": string,"p_registration_id": string }; Returns: undefined
+                           },
+"admin_confirm_registration_new":
+{ Args: { "p_address": string,"p_birthday": string,"p_email": string,"p_first_visit_on": string,"p_full_name": string,"p_gender": Database["public"]['Enums']["gender_type"],"p_phone": string,"p_phone_owner": Database["public"]['Enums']["phone_owner_type"],"p_registration_id": string,"p_unit_id": string }; Returns: string
+                           },
+"admin_delete_special_date":
+{ Args: { "p_special_date_id": string }; Returns: undefined
+                           },
+"admin_list_logins":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active": boolean,"branch_id": string,"email": string,"full_name": string,"login_id": string,"member_id": string,"roles": (Database["public"]['Enums']["app_role"])[],"unit_ids": (string)[]
+            }[]
+                           },
+"admin_registration_queue":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "address": string,"birthday": string,"branch_id": string,"created_at": string,"email": string,"first_visit_on": string,"full_name": string,"gender": Database["public"]['Enums']["gender_type"],"id": string,"likely_matches": Json,"phone": string,"phone_owner": Database["public"]['Enums']["phone_owner_type"],"possible_match_member_id": string,"service_group": Database["public"]['Enums']["service_group"],"submission_id": string,"unit_id": string
+            }[]
+                           },
+"admin_reject_registration":
+{ Args: { "p_registration_id": string }; Returns: undefined
+                           },
+"admin_save_login":
+{ Args: { "p_branch_id": string,"p_email": string,"p_full_name": string,"p_login_id": string,"p_member_id": string,"p_roles": (Database["public"]['Enums']["app_role"])[],"p_unit_ids": (string)[] }; Returns: undefined
+                           },
+"admin_set_login_active":
+{ Args: { "p_active": boolean,"p_login_id": string }; Returns: undefined
+                           },
+"health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"search_members":
+{ Args: { "p_department_id"?: string,"p_page"?: number,"p_query"?: string,"p_status"?: Database["public"]['Enums']["member_status"],"p_title"?: string,"p_unit_id"?: string }; Returns: {
+              "address": string | null,
+"became_member_on": string | null,
+"birthday": string | null,
+"branch_id": string,
+"created_at": string,
+"email": string | null,
+"first_visit_on": string | null,
+"full_name": string,
+"gender": Database["public"]['Enums']["gender_type"],
+"id": string,
+"inactive_reason": Database["public"]['Enums']["inactive_reason_type"] | null,
+"phone": string,
+"phone_owner": Database["public"]['Enums']["phone_owner_type"],
+"status": Database["public"]['Enums']["member_status"],
+"unit_id": string,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "members"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"submit_registration":
+{ Args: { "p_address": string,"p_birthday": string,"p_email": string,"p_full_name": string,"p_gender": Database["public"]['Enums']["gender_type"],"p_phone": string,"p_service_group": Database["public"]['Enums']["service_group"],"p_submission_id": string }; Returns: undefined
                            }
-            "admin_list_logins": {
-              Args: Record<PropertyKey, never>;
-              Returns: {
-                login_id: string;
-                branch_id: string;
-                full_name: string;
-                email: string;
-                member_id: string | null;
-                active: boolean;
-                roles: Database["public"]["Enums"]["app_role"][];
-                unit_ids: string[];
-              }[];
-            }
-            "admin_save_login": {
-              Args: {
-                p_login_id: string;
-                p_branch_id: string;
-                p_full_name: string;
-                p_email: string;
-                p_member_id: string | null;
-                p_roles: Database["public"]["Enums"]["app_role"][];
-                p_unit_ids: string[];
-              };
-              Returns: undefined;
-            }
-            "admin_set_login_active": {
-              Args: { p_login_id: string; p_active: boolean };
-              Returns: undefined;
-            }
           }
           Enums: {
             "absence_category": "urgent"|"new"|"check_in"|"slipping"|"long_absent","app_role": "super_admin"|"attendance_taker"|"editor"|"welfare"|"viewer","attendance_list_status": "open"|"confirmed"|"submitted"|"approved","audit_action": "INSERT"|"UPDATE"|"DELETE","delivery_status": "pending"|"sent"|"failed"|"skipped"|"cancelled","follow_up_result": "reached"|"no_answer"|"travelling"|"sick"|"needs_visit"|"moved_away","gender_type": "male"|"female","inactive_reason_type": "moved_away"|"passed_away"|"other","member_status": "first_timer"|"member"|"inactive","notification_kind": "duty_reminder"|"special_date"|"event"|"absentees"|"pending_approval"|"taker_assignment","phone_owner_type": "self"|"parent","registration_status": "pending"|"confirmed"|"rejected","service_group": "adults"|"teens"|"children","service_kind": "sunday"|"midweek"|"friday"|"other","special_date_kind": "wedding_anniversary"|"other","title_level": "leader"|"assistant"|"other"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import type { Enums } from "@/lib/supabase/database.types";
 import {
   inviteLoginAction,
@@ -24,7 +24,13 @@ export function InviteForm({
   return (
     <section>
       <h2>Invite a login</h2>
-      <form action={formAction}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const formData = new FormData(event.currentTarget);
+          startTransition(() => formAction(formData));
+        }}
+      >
         <label>
           Name
           <input name="full_name" required />

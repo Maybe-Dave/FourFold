@@ -1,26 +1,37 @@
-import { SEED_LOGIN_EMAILS, TEST_PEOPLE } from "./lib/seed-data";
+import {
+  buildSeedDataset,
+  SEED_LOGIN_EMAILS,
+  TEST_PEOPLE,
+} from "./lib/seed-data";
 import { connectSeedDb, loadSeedEnv } from "./lib/seed-db";
 
 async function main() {
   const env = loadSeedEnv({ requireAdmin: false });
   const client = await connectSeedDb(env);
+  const seedMemberIds = buildSeedDataset().members.map((member) => member.id);
 
   try {
     const totalPeople = await client.query<{ count: string }>(
-      "SELECT count(*)::text AS count FROM public.members"
+      "SELECT count(*)::text AS count FROM public.members WHERE id = ANY($1::uuid[])",
+      [seedMemberIds]
     );
     const byUnit = await client.query<{ name: string; count: string }>(
       `SELECT u.name, count(m.id)::text AS count
          FROM public.units AS u
-         LEFT JOIN public.members AS m ON m.unit_id = u.id
+         LEFT JOIN public.members AS m
+           ON m.unit_id = u.id
+          AND m.id = ANY($1::uuid[])
         GROUP BY u.name
-        ORDER BY u.name`
+        ORDER BY u.name`,
+      [seedMemberIds]
     );
     const byStatus = await client.query<{ status: string; count: string }>(
       `SELECT status::text, count(*)::text AS count
          FROM public.members
+        WHERE id = ANY($1::uuid[])
         GROUP BY status
-        ORDER BY status`
+        ORDER BY status`,
+      [seedMemberIds]
     );
     const inactiveReasons = await client.query<{
       inactive_reason: string;
@@ -29,8 +40,10 @@ async function main() {
       `SELECT inactive_reason::text, count(*)::text AS count
          FROM public.members
         WHERE status = 'inactive'
+          AND id = ANY($1::uuid[])
         GROUP BY inactive_reason
-        ORDER BY inactive_reason`
+        ORDER BY inactive_reason`,
+      [seedMemberIds]
     );
     const logins = await client.query<{ count: string }>(
       "SELECT count(*)::text AS count FROM public.logins WHERE lower(email) = ANY($1::text[])",
@@ -62,17 +75,22 @@ async function main() {
       "SELECT count(*)::text AS count FROM public.headcounts"
     );
     const titles = await client.query<{ count: string }>(
-      "SELECT count(*)::text AS count FROM public.titles"
+      "SELECT count(*)::text AS count FROM public.titles WHERE member_id = ANY($1::uuid[])",
+      [seedMemberIds]
     );
     const specialDates = await client.query<{ count: string }>(
-      "SELECT count(*)::text AS count FROM public.special_dates"
+      "SELECT count(*)::text AS count FROM public.special_dates WHERE member_id = ANY($1::uuid[])",
+      [seedMemberIds]
     );
     const byDept = await client.query<{ name: string; count: string }>(
       `SELECT d.name, count(md.id)::text AS count
          FROM public.departments AS d
-         LEFT JOIN public.member_departments AS md ON md.department_id = d.id
+         LEFT JOIN public.member_departments AS md
+           ON md.department_id = d.id
+          AND md.member_id = ANY($1::uuid[])
         GROUP BY d.name
-        ORDER BY d.name`
+        ORDER BY d.name`,
+      [seedMemberIds]
     );
     const auditRows = await client.query<{ count: string }>(
       "SELECT count(*)::text AS count FROM public.audit_log"
@@ -107,9 +125,9 @@ async function main() {
        LEFT JOIN public.attendance_marks AS am ON am.member_id = m.id
        LEFT JOIN public.attendance_lists AS al ON al.id = am.list_id
        LEFT JOIN public.services AS s ON s.id = al.service_id
-       WHERE m.full_name = ANY($1::text[])
+       WHERE m.id = ANY($1::uuid[])
        GROUP BY m.full_name`,
-      [TEST_PEOPLE.map((tp) => tp.fullName)]
+      [TEST_PEOPLE.map((tp) => seedMemberIds[tp.number - 1])]
     );
     const patternByName = new Map(
       testPeopleRes.rows.map((r) => [r.full_name, r.pattern])

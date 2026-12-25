@@ -60,7 +60,7 @@ flowchart LR
 6. **`member_departments`** — Links members to departments; a person can belong to any number of departments (including none), with each pair stored once.
 7. **`titles`** — Historical labels on a member (`leader`, `assistant`, or `other`) with start and optional end dates, optionally tied to either a department or a unit (never both). Titles never grant app permissions.
 8. **`special_dates`** — Stores non-birthday milestone dates for a member (`wedding_anniversary` or `other`) with a label and date. Birthdays stay directly on `members`.
-9. **`registrations`** — Incoming first-timer/member submissions awaiting review (`pending`, `confirmed`, or `rejected`), linked to a branch, service group, unique `submission_id`, optional service, and optional matched/created member. Prevents duplicate pending registrations for the same branch, normalized name, phone, birthday (treating empty birthdays as equal), and service group.
+9. **`registrations`** — Incoming first-timer/member submissions awaiting review (`pending`, `confirmed`, or `rejected`), linked to a branch, service group, unique `submission_id`, optional service, and optional matched/created member. Stage 5 also deduplicates pending likely-same-person submissions under a transaction lock.
 
 ## Logins
 
@@ -102,3 +102,11 @@ flowchart LR
 - The first real super admin is the bootstrap exception: `npm run admin:create` invites through Supabase Auth and inserts the login and role together over the development database connection because no real super-admin caller exists yet.
 - Auth account blocking follows the database active-state update. If the Auth API step fails, the login remains database-disabled and the admin page exposes a retry action.
 - Supabase Auth public sign-ups must be disabled in the hosted project settings; the app exposes no sign-up page.
+
+## Stage 5 registration and member functions
+
+The Stage 5 migration adds no tables. `public.submit_registration` is executable only by `service_role`; it checks repeat IDs and pending likely duplicates before applying the global 100-submissions-per-10-minute cap. The server action returns no information about whether a submission was new, repeated, or matched. Its honeypot path returns the same thank-you without calling the database.
+
+Editors and super admins use checked database functions for registration queue reads, confirmation as a new person, linking to an existing member, rejecting, and removing a special date. The action functions check the active role again inside PostgreSQL and lock pending registrations before review. Existing-member linking can point to any member in the same branch, including inactive members, without modifying that member.
+
+`public.search_members` is `SECURITY INVOKER`, uses safe arguments and `EXISTS` filters, and relies on Stage 4 row-level policies to return no rows for an inactive login. Search text is matched literally; phone lookup accepts digit-and-separator searches of at least four digits. Member UUIDs produced by the Stage 3 seed data are deterministic; `seed:check` and the database seed tests scope people-related totals to those IDs so made-up trial registrations do not affect them.

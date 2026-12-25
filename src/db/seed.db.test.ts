@@ -1,18 +1,25 @@
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { SEED_LOGIN_EMAILS, TEST_PEOPLE } from "../../scripts/lib/seed-data";
+import {
+  buildSeedDataset,
+  SEED_LOGIN_EMAILS,
+  TEST_PEOPLE,
+} from "../../scripts/lib/seed-data";
 import { connectSeedDb, loadSeedEnv } from "../../scripts/lib/seed-db";
 
 describe("FourFold Stage 3 dummy data", () => {
   let client: Client;
   let hasSeedData = false;
+  const seedMembers = buildSeedDataset().members;
+  const seedMemberIds = seedMembers.map((member) => member.id);
 
   beforeAll(async () => {
     const env = loadSeedEnv({ requireAdmin: false });
     client = await connectSeedDb(env);
 
     const check = await client.query<{ count: string }>(
-      "SELECT count(*)::text AS count FROM public.members WHERE full_name = 'Urgent One'"
+      "SELECT count(*)::text AS count FROM public.members WHERE id = ANY($1::uuid[])",
+      [seedMemberIds]
     );
     hasSeedData = Number(check.rows[0].count) > 0;
   });
@@ -29,16 +36,20 @@ describe("FourFold Stage 3 dummy data", () => {
     }
 
     const totalPeople = await client.query<{ count: number }>(
-      "SELECT count(*)::int AS count FROM public.members"
+      "SELECT count(*)::int AS count FROM public.members WHERE id = ANY($1::uuid[])",
+      [seedMemberIds]
     );
     expect(totalPeople.rows[0].count).toBe(300);
 
     const byUnit = await client.query<{ name: string; count: number }>(
       `SELECT u.name, count(m.id)::int AS count
          FROM public.units AS u
-         LEFT JOIN public.members AS m ON m.unit_id = u.id
+         LEFT JOIN public.members AS m
+           ON m.unit_id = u.id
+          AND m.id = ANY($1::uuid[])
         GROUP BY u.name
-        ORDER BY u.name`
+        ORDER BY u.name`,
+      [seedMemberIds]
     );
     expect(byUnit.rows).toEqual([
       { name: "Children", count: 60 },
@@ -51,8 +62,10 @@ describe("FourFold Stage 3 dummy data", () => {
     const byStatus = await client.query<{ status: string; count: number }>(
       `SELECT status::text, count(*)::int AS count
          FROM public.members
+        WHERE id = ANY($1::uuid[])
         GROUP BY status
-        ORDER BY status`
+        ORDER BY status`,
+      [seedMemberIds]
     );
     expect(byStatus.rows).toEqual([
       { status: "first_timer", count: 10 },
@@ -67,8 +80,10 @@ describe("FourFold Stage 3 dummy data", () => {
       `SELECT inactive_reason::text, count(*)::int AS count
          FROM public.members
         WHERE status = 'inactive'
+          AND id = ANY($1::uuid[])
         GROUP BY inactive_reason
-        ORDER BY inactive_reason`
+        ORDER BY inactive_reason`,
+      [seedMemberIds]
     );
     expect(inactiveReasons.rows).toEqual([
       { inactive_reason: "moved_away", count: 3 },
@@ -127,7 +142,8 @@ describe("FourFold Stage 3 dummy data", () => {
     expect(headcounts.rows[0].count).toBe(24);
 
     const titles = await client.query<{ count: number }>(
-      "SELECT count(*)::int AS count FROM public.titles"
+      "SELECT count(*)::int AS count FROM public.titles WHERE member_id = ANY($1::uuid[])",
+      [seedMemberIds]
     );
     expect(titles.rows[0].count).toBe(12);
 
@@ -138,7 +154,11 @@ describe("FourFold Stage 3 dummy data", () => {
          JOIN public.members AS m ON m.id = t.member_id
          JOIN public.units AS mu ON mu.id = m.unit_id
          JOIN public.units AS tu ON tu.id = t.unit_id
-        WHERE mu.name = 'Men' AND m.gender = 'male' AND tu.name = 'Youth'`
+        WHERE mu.name = 'Men'
+          AND m.gender = 'male'
+          AND tu.name = 'Youth'
+          AND m.id = ANY($1::uuid[])`,
+      [seedMemberIds]
     );
     expect(crossUnitTitle.rows[0].count).toBeGreaterThanOrEqual(1);
 
@@ -152,15 +172,20 @@ describe("FourFold Stage 3 dummy data", () => {
        FROM public.special_dates AS sd
        JOIN public.members AS m ON m.id = sd.member_id
        JOIN public.units AS u ON u.id = m.unit_id
-       WHERE sd.kind = 'wedding_anniversary'`
+       WHERE sd.kind = 'wedding_anniversary'
+         AND m.id = ANY($1::uuid[])`,
+      [seedMemberIds]
     );
     expect(anniversaries.rows[0]).toEqual({ total: 40, outside_adult_units: 0 });
 
     const byDept = await client.query<{ name: string; count: number }>(
       `SELECT d.name, count(md.id)::int AS count
          FROM public.departments AS d
-         LEFT JOIN public.member_departments AS md ON md.department_id = d.id
-        GROUP BY d.name`
+         LEFT JOIN public.member_departments AS md
+           ON md.department_id = d.id
+          AND md.member_id = ANY($1::uuid[])
+        GROUP BY d.name`,
+      [seedMemberIds]
     );
     expect(byDept.rows).toHaveLength(5);
     for (const row of byDept.rows) {
@@ -172,7 +197,9 @@ describe("FourFold Stage 3 dummy data", () => {
          FROM public.member_departments AS md
          JOIN public.members AS m ON m.id = md.member_id
          JOIN public.units AS u ON u.id = m.unit_id
-        WHERE u.name = 'Children'`
+        WHERE u.name = 'Children'
+          AND m.id = ANY($1::uuid[])`,
+      [seedMemberIds]
     );
     expect(childDepts.rows[0].count).toBe(0);
 
@@ -182,9 +209,11 @@ describe("FourFold Stage 3 dummy data", () => {
            SELECT phone
              FROM public.members
             WHERE phone_owner = 'parent'
+              AND id = ANY($1::uuid[])
             GROUP BY phone
            HAVING count(*) >= 2
-         ) AS s`
+         ) AS s`,
+      [seedMemberIds]
     );
     expect(sharedPhones.rows[0].pairs).toBeGreaterThanOrEqual(10);
   });
@@ -202,9 +231,16 @@ describe("FourFold Stage 3 dummy data", () => {
        LEFT JOIN public.attendance_marks AS am ON am.member_id = m.id
        LEFT JOIN public.attendance_lists AS al ON al.id = am.list_id
        LEFT JOIN public.services AS s ON s.id = al.service_id
-       WHERE m.full_name = ANY($1::text[])
+       WHERE m.id = ANY($1::uuid[])
        GROUP BY m.full_name`,
-      [TEST_PEOPLE.map((tp) => tp.fullName)]
+      [
+        TEST_PEOPLE.map(
+          (tp) =>
+            seedMembers.find(
+              (member) => member.key === `test-person-${tp.number}`
+            )!.id
+        ),
+      ]
     );
 
     const byName = new Map(res.rows.map((r) => [r.full_name, r.pattern]));
@@ -219,12 +255,14 @@ describe("FourFold Stage 3 dummy data", () => {
     }
 
     const badPhones = await client.query<{ count: number }>(
-      "SELECT count(*)::int AS count FROM public.members WHERE phone NOT LIKE '+234000%'"
+      "SELECT count(*)::int AS count FROM public.members WHERE id = ANY($1::uuid[]) AND phone NOT LIKE '+234000%'",
+      [seedMemberIds]
     );
     expect(badPhones.rows[0].count).toBe(0);
 
     const badMemberEmails = await client.query<{ count: number }>(
-      "SELECT count(*)::int AS count FROM public.members WHERE email IS NOT NULL AND lower(email) NOT LIKE '%@example.com'"
+      "SELECT count(*)::int AS count FROM public.members WHERE id = ANY($1::uuid[]) AND email IS NOT NULL AND lower(email) NOT LIKE '%@example.com'",
+      [seedMemberIds]
     );
     expect(badMemberEmails.rows[0].count).toBe(0);
 
@@ -232,8 +270,10 @@ describe("FourFold Stage 3 dummy data", () => {
       `SELECT count(*)::int AS count
          FROM public.logins AS l
          JOIN public.members AS m ON m.id = l.member_id
-        WHERE m.phone LIKE '+234000%'
-          AND lower(l.email) NOT LIKE '%@example.com'`
+        WHERE m.id = ANY($1::uuid[])
+          AND m.phone LIKE '+234000%'
+          AND lower(l.email) NOT LIKE '%@example.com'`,
+      [seedMemberIds]
     );
     expect(badLoginEmails.rows[0].count).toBe(0);
   });

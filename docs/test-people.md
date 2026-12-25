@@ -18,3 +18,5 @@ These 12 people are seeded with exact attendance histories across the 16 Sundays
 | 12 | Irregular One | Youth | member | `2025-04-06` | `APAAPAAPAAPAPAAA` | no group |
 
 *(Follow-up classification logic is not built yet — this reference will be used to verify it in a later stage.)*
+
+The Stage 3 seed builder assigns deterministic UUIDs from stable member keys. `seed:check` and the database seed tests use those IDs for people-related totals, so made-up records used to try the Stage 5 forms do not change the expected seed counts.

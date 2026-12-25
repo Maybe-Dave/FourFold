@@ -2,7 +2,7 @@
 
 FourFold is a church management web app built with Next.js (App Router, TypeScript) and Supabase.
 
-> **Current status:** Stages 1–3 are committed. Stage 4 adds logins and database permissions; remote database validation and the first real super admin setup remain operator steps.
+> **Current status:** Stage 4 is committed. Stage 5 adds public registration, editor review, member management, and registration QR codes. Its migration is awaiting review and has not been applied.
 
 ## Prerequisites
 
@@ -32,11 +32,12 @@ cp .env.example .env.local
 Copy-Item .env.example .env.local
 ```
 
-Fill in these three values in `.env.local`:
+Fill in these values in `.env.local`:
 
 - `NEXT_PUBLIC_SUPABASE_URL` — your Supabase project URL
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — your Supabase **publishable** key (`sb_publishable_...`)
 - `SUPABASE_SECRET_KEY` — your Supabase **secret** key (`sb_secret_...`)
+- `NEXT_PUBLIC_SITE_URL` — the public FourFold site origin used for registration QR codes
 
 Never commit `.env.local` to Git and never share your secret key. `.env.local` is ignored by Git automatically.
 
@@ -109,7 +110,10 @@ Individual commands:
 - `npm run test:db` — run the database integration and permission tests against the development project
 - `npm run test:logins` — verify dummy logins and that hosted public sign-up is disabled
 - `npm run admin:create` — invite the first real super admin after Stage 4 migrations are applied
+- `npm run db:types` — regenerate public database types from the linked remote project after its migrations are applied
 
 Set `TEST_LOGIN_PASSWORD` in `.env.local` before running `seed:passwords` or `test:logins`. It must be at least 16 characters and is never printed. `admin:create`, seed scripts, and these checks are development-project-only.
 
 In the hosted Supabase Auth settings, disable public sign-ups. The app has no public sign-up page, and `npm run test:logins` also verifies that the Auth API rejects sign-up requests.
+
+Public registration forms are available at `/register/adults`, `/register/teens`, and `/register/children`. Editors and super admins review submissions at `/admin/registrations`, print QR codes at `/admin/qr`, and manage member records at `/members`.

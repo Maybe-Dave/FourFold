@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import type { Enums } from "@/lib/supabase/database.types";
 import {
   resendInviteAction,
@@ -60,7 +60,13 @@ export function LoginRow({
       <h2>{login.full_name}</h2>
       <p>{login.email}</p>
       <p>{login.active ? "Active" : "Switched off"}</p>
-      <form action={updateAction}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const formData = new FormData(event.currentTarget);
+          startTransition(() => updateAction(formData));
+        }}
+      >
         <input type="hidden" name="login_id" value={login.login_id} />
         <label>
           Linked member

@@ -1,13 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabasePublicEnv } from "@/lib/env";
-import type { Database } from "@/lib/supabase/database.types";
+import type { FourFoldDatabase } from "@/lib/supabase/database.functions.types";
 
 export async function createClient() {
   const cookieStore = await cookies();
   const { url, publishableKey } = getSupabasePublicEnv();
 
-  return createServerClient<Database>(url, publishableKey, {
+  return createServerClient<FourFoldDatabase>(url, publishableKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll();

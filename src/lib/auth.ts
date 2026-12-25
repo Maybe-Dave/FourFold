@@ -47,3 +47,21 @@ export async function requireSuperAdmin() {
 
   return context;
 }
+
+export async function requireEditorOrSuperAdmin() {
+  const context = await requireActiveLogin();
+  const { data: roles, error } = await context.supabase
+    .from("login_roles")
+    .select("role")
+    .eq("login_id", context.user.id);
+
+  if (error) {
+    throw new Error(`Could not verify editor access: ${error.message}`);
+  }
+
+  if (!roles.some(({ role }) => role === "editor" || role === "super_admin")) {
+    redirect("/account?error=forbidden");
+  }
+
+  return context;
+}
