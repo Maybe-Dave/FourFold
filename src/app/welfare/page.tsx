@@ -257,6 +257,20 @@ export default async function WelfarePage({
                           ? ` — ${CATEGORY_LABELS[person.category]}`
                           : ""}{" "}
                         — {phoneLabel(person)}
+                        {person.open_follow_up_id ? (
+                          <span>
+                            {" "}
+                            Taken by{" "}
+                            {person.open_taken_by_name ??
+                              "another welfare worker"}
+                            .
+                          </span>
+                        ) : canTake && list ? (
+                          <TakeFollowUpForm
+                            listId={list.list_id}
+                            memberId={person.member_id}
+                          />
+                        ) : null}
                       </li>
                     ))}
                   </ul>
