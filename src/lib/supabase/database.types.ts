@@ -808,6 +808,36 @@ isOneToOne: false
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"notifications_due":
+{ Args: { "p_channel": string,"p_limit"?: number }; Returns: {
+              "body": string,"email": string,"full_name": string,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"link": string,"recipient_login_id": string,"send_at": string,"title": string
+            }[]
+                           },
+"notifications_for_me":
+{ Args: { "p_limit"?: number }; Returns: {
+              "body": string,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"link": string,"read_at": string,"send_at": string,"title": string
+            }[]
+                           },
+"notifications_generate":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
+"notifications_mark_all_read":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"notifications_mark_delivered":
+{ Args: { "p_channel": string,"p_error"?: string,"p_id": string,"p_status": Database["public"]['Enums']["delivery_status"] }; Returns: Json
+                           },
+"notifications_mark_read":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"notifications_push_targets":
+{ Args: { "p_login_id": string }; Returns: {
+              "auth": string,"endpoint": string,"p256dh": string
+            }[]
+                           },
+"notifications_unread_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "roster_for_month":
 { Args: { "p_month": number,"p_year": number }; Returns: {
               "activity_id": string,"activity_name": string,"entry_id": string,"login_id": string,"login_name": string,"note": string,"service_date": string,"service_id": string,"service_kind": Database["public"]['Enums']["service_kind"],"service_name": string,"start_time": string

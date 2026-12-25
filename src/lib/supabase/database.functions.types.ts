@@ -430,6 +430,30 @@ type FunctionOverrides = {
     Args: { p_event_id: string };
     Returns: Json;
   };
+  notifications_for_me: {
+    Args: { p_limit?: number };
+    Returns: Array<{
+      id: string;
+      kind: Database["public"]["Enums"]["notification_kind"];
+      title: string;
+      body: string;
+      link: string | null;
+      send_at: string;
+      read_at: string | null;
+    }>;
+  };
+  notifications_unread_count: {
+    Args: Record<PropertyKey, never>;
+    Returns: number;
+  };
+  notifications_mark_read: {
+    Args: { p_id: string };
+    Returns: Json;
+  };
+  notifications_mark_all_read: {
+    Args: Record<PropertyKey, never>;
+    Returns: Json;
+  };
 };
 
 type EventAudience = {
