@@ -38,3 +38,10 @@ export function assertDevSeedTarget(input: {
   const dbUser = assertDevDatabaseUser(input.dbUser);
   return { dbUser, supabaseUrl };
 }
+
+export function assertTestLoginPassword(password: string): string {
+  if (password.length < 16) {
+    throw new Error("TEST_LOGIN_PASSWORD must be at least 16 characters long.");
+  }
+  return password;
+}

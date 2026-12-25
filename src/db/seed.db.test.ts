@@ -89,7 +89,11 @@ describe("FourFold Stage 3 dummy data", () => {
     expect(loginsRes.rows[0]).toEqual({ total: 15, distinct_members: 15 });
 
     const unitLeaders = await client.query<{ count: number }>(
-      "SELECT count(*)::int AS count FROM public.unit_leaders"
+      `SELECT count(*)::int AS count
+         FROM public.unit_leaders AS ul
+         JOIN public.logins AS l ON l.id = ul.login_id
+        WHERE lower(l.email) = ANY($1::text[])`,
+      [SEED_LOGIN_EMAILS.map((email) => email.toLowerCase())]
     );
     expect(unitLeaders.rows[0].count).toBe(5);
 
@@ -225,7 +229,11 @@ describe("FourFold Stage 3 dummy data", () => {
     expect(badMemberEmails.rows[0].count).toBe(0);
 
     const badLoginEmails = await client.query<{ count: number }>(
-      "SELECT count(*)::int AS count FROM public.logins WHERE lower(email) NOT LIKE '%@example.com'"
+      `SELECT count(*)::int AS count
+         FROM public.logins AS l
+         JOIN public.members AS m ON m.id = l.member_id
+        WHERE m.phone LIKE '+234000%'
+          AND lower(l.email) NOT LIKE '%@example.com'`
     );
     expect(badLoginEmails.rows[0].count).toBe(0);
   });

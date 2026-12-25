@@ -1,4 +1,4 @@
-import { TEST_PEOPLE } from "./lib/seed-data";
+import { SEED_LOGIN_EMAILS, TEST_PEOPLE } from "./lib/seed-data";
 import { connectSeedDb, loadSeedEnv } from "./lib/seed-db";
 
 async function main() {
@@ -33,10 +33,15 @@ async function main() {
         ORDER BY inactive_reason`
     );
     const logins = await client.query<{ count: string }>(
-      "SELECT count(*)::text AS count FROM public.logins"
+      "SELECT count(*)::text AS count FROM public.logins WHERE lower(email) = ANY($1::text[])",
+      [SEED_LOGIN_EMAILS.map((email) => email.toLowerCase())]
     );
     const unitLeaders = await client.query<{ count: string }>(
-      "SELECT count(*)::text AS count FROM public.unit_leaders"
+      `SELECT count(*)::text AS count
+         FROM public.unit_leaders AS ul
+         JOIN public.logins AS l ON l.id = ul.login_id
+        WHERE lower(l.email) = ANY($1::text[])`,
+      [SEED_LOGIN_EMAILS.map((email) => email.toLowerCase())]
     );
     const sundays = await client.query<{ count: string }>(
       "SELECT count(*)::text AS count FROM public.services WHERE kind = 'sunday'"
@@ -131,7 +136,7 @@ async function main() {
 
     console.log("=== LOGINS ===");
     console.log(
-      `Logins: ${logins.rows[0].count}, Unit leader links: ${unitLeaders.rows[0].count}`
+      `Seed logins: ${logins.rows[0].count}, Seed unit leader links: ${unitLeaders.rows[0].count}`
     );
 
     console.log("=== ATTENDANCE ===");

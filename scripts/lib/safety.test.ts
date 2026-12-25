@@ -5,6 +5,7 @@ import {
   assertDevDatabaseUser,
   assertDevSeedTarget,
   assertDevSupabaseUrl,
+  assertTestLoginPassword,
 } from "./safety";
 
 describe("seed script dev target safety checks", () => {
@@ -60,5 +61,14 @@ describe("seed script dev target safety checks", () => {
         dbUser: "postgres.otherprojectref",
       })
     ).toThrow(/must contain project ref/);
+  });
+
+  it("requires a test login password of at least 16 characters", () => {
+    expect(assertTestLoginPassword("0123456789abcdef")).toBe(
+      "0123456789abcdef"
+    );
+    expect(() => assertTestLoginPassword("too-short")).toThrow(
+      /at least 16 characters/
+    );
   });
 });

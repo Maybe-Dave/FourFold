@@ -13,7 +13,7 @@ async function confirmReset(): Promise<void> {
   const rl = readline.createInterface({ input, output });
   try {
     const answer = await rl.question(
-      "This will remove all members, services, attendance, activity, and seed logins, then re-seed.\nType RESET to continue: "
+      "This clears service, attendance, headcount, follow-up, absence-suggestion, event/audience/roster, registration, title, special-date, member-department, notification, and push-subscription rows, then re-seeds. It does not delete members, activities, any login/Auth account, or audit history. It refreshes the 15 seeded login records, roles, and unit links, and may create missing seeded Auth accounts.\nType RESET to continue: "
     );
     if (answer !== "RESET") {
       throw new Error("seed:reset cancelled (confirmation text did not match RESET).");

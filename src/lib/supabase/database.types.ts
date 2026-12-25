@@ -676,6 +676,35 @@ isOneToOne: false
             "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            }
+            "admin_list_logins": {
+              Args: Record<PropertyKey, never>;
+              Returns: {
+                login_id: string;
+                branch_id: string;
+                full_name: string;
+                email: string;
+                member_id: string | null;
+                active: boolean;
+                roles: Database["public"]["Enums"]["app_role"][];
+                unit_ids: string[];
+              }[];
+            }
+            "admin_save_login": {
+              Args: {
+                p_login_id: string;
+                p_branch_id: string;
+                p_full_name: string;
+                p_email: string;
+                p_member_id: string | null;
+                p_roles: Database["public"]["Enums"]["app_role"][];
+                p_unit_ids: string[];
+              };
+              Returns: undefined;
+            }
+            "admin_set_login_active": {
+              Args: { p_login_id: string; p_active: boolean };
+              Returns: undefined;
+            }
           }
           Enums: {
             "absence_category": "urgent"|"new"|"check_in"|"slipping"|"long_absent","app_role": "super_admin"|"attendance_taker"|"editor"|"welfare"|"viewer","attendance_list_status": "open"|"confirmed"|"submitted"|"approved","audit_action": "INSERT"|"UPDATE"|"DELETE","delivery_status": "pending"|"sent"|"failed"|"skipped"|"cancelled","follow_up_result": "reached"|"no_answer"|"travelling"|"sick"|"needs_visit"|"moved_away","gender_type": "male"|"female","inactive_reason_type": "moved_away"|"passed_away"|"other","member_status": "first_timer"|"member"|"inactive","notification_kind": "duty_reminder"|"special_date"|"event"|"absentees"|"pending_approval"|"taker_assignment","phone_owner_type": "self"|"parent","registration_status": "pending"|"confirmed"|"rejected","service_group": "adults"|"teens"|"children","service_kind": "sunday"|"midweek"|"friday"|"other","special_date_kind": "wedding_anniversary"|"other","title_level": "leader"|"assistant"|"other"

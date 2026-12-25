@@ -1,0 +1,49 @@
+import "server-only";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export async function requireActiveLogin() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+
+  if (error || !data.user) {
+    redirect("/login");
+  }
+
+  const { data: login, error: loginError } = await supabase
+    .from("logins")
+    .select("id, full_name, active")
+    .eq("id", data.user.id)
+    .maybeSingle();
+
+  if (loginError) {
+    throw new Error(`Could not verify the active login: ${loginError.message}`);
+  }
+
+  if (!login?.active) {
+    redirect("/login?error=credentials");
+  }
+
+  return { supabase, user: data.user, login };
+}
+
+export async function requireSuperAdmin() {
+  const context = await requireActiveLogin();
+  const { data: role, error } = await context.supabase
+    .from("login_roles")
+    .select("role")
+    .eq("login_id", context.user.id)
+    .eq("role", "super_admin")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Could not verify super admin access: ${error.message}`);
+  }
+
+  if (!role) {
+    redirect("/account?error=forbidden");
+  }
+
+  return context;
+}

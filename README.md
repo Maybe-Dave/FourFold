@@ -2,7 +2,7 @@
 
 FourFold is a church management web app built with Next.js (App Router, TypeScript) and Supabase.
 
-> **Current status:** Stage 1 (project setup). Backend first; no login or feature screens yet.
+> **Current status:** Stages 1–3 are committed. Stage 4 adds logins and database permissions; remote database validation and the first real super admin setup remain operator steps.
 
 ## Prerequisites
 
@@ -105,3 +105,11 @@ Individual commands:
 - `npm run typecheck` — generate Next.js route types and run TypeScript checking (`tsc --noEmit`)
 - `npm run test` — run Vitest once
 - `npm run build` — build the production app
+- `npm run seed:passwords` — set the local development password for the 15 dummy logins
+- `npm run test:db` — run the database integration and permission tests against the development project
+- `npm run test:logins` — verify dummy logins and that hosted public sign-up is disabled
+- `npm run admin:create` — invite the first real super admin after Stage 4 migrations are applied
+
+Set `TEST_LOGIN_PASSWORD` in `.env.local` before running `seed:passwords` or `test:logins`. It must be at least 16 characters and is never printed. `admin:create`, seed scripts, and these checks are development-project-only.
+
+In the hosted Supabase Auth settings, disable public sign-ups. The app has no public sign-up page, and `npm run test:logins` also verifies that the Auth API rejects sign-up requests.

@@ -19,7 +19,7 @@ export async function createClient() {
           });
         } catch {
           // Called from a Server Component where response cookies cannot be mutated.
-          // Session refresh will be handled when auth middleware/proxy is added in a later stage.
+          // Server Components cannot mutate response cookies; proxy.ts refreshes the session.
         }
       },
     },

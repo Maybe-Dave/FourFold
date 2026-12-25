@@ -1,6 +1,6 @@
 # FourFold Database Schema
 
-FourFold stores all data in PostgreSQL (managed via Supabase migrations in `supabase/migrations/`). Every table uses Row Level Security (RLS), and no `anon` or `authenticated` table access is granted until Stage 4 policies are added.
+FourFold stores all data in PostgreSQL (managed via Supabase migrations in `supabase/migrations/`). Every table uses Row Level Security (RLS). Stage 4 grants `authenticated` only the listed table and column actions, and `anon` has no table access. Policy helpers live in the unexposed `private` schema and require an active login.
 
 ## How the tables connect
 
@@ -64,10 +64,10 @@ flowchart LR
 
 ## Logins
 
-10. **`logins`** — Invited accounts that can sign in. Uses `auth.users.id` as its primary key and links to a branch and optionally a `members` row.
-11. **`login_roles`** — Assigns permission roles (`super_admin`, `attendance_taker`, `editor`, `welfare`, `viewer`) to a login. One login can hold several roles, each pair once.
+10. **`logins`** — Invited accounts that can sign in. Uses `auth.users.id` as its primary key and links to a branch and optionally a `members` row. Active logins can read other logins' names, member links, and active states. Email is withheld by column-level grants; only the checked super-admin login-list function returns it.
+11. **`login_roles`** — Assigns permission roles (`super_admin`, `attendance_taker`, `editor`, `welfare`, `viewer`) to a login. One login can hold several roles, each pair once. Direct writes are denied; checked database functions manage roles.
 12. **`unit_leaders`** — Links a login to a unit. This is not a role; it controls which follow-up names that login sees.
-13. **`audit_log`** — Append-only history of every insert, update, and delete on 20 tracked tables, recording `table_name`, `record_id`, `action`, changed values, `changed_by` (`NULL` for system writes), and `changed_at`. For `follow_up_notes`, note text is never stored.
+13. **`audit_log`** — Append-only history of every insert, update, and delete on 20 tracked tables, recording `table_name`, `record_id`, `action`, changed values, `changed_by` (`NULL` for system writes), and `changed_at`. Only super admins can read it. For `follow_up_notes`, note text is never stored.
 
 ## Attendance
 
@@ -80,7 +80,7 @@ flowchart LR
 
 18. **`absence_suggestions`** — Suggested members needing follow-up from an attendance list, with category (`urgent`, `new`, `check_in`, `slipping`, `long_absent`), absence stats, and optional rank. One row per member per list.
 19. **`follow_ups`** — Tracks who is following up with a member, when it was taken/released, contact time, and outcome (`reached`, `no_answer`, `travelling`, `sick`, `needs_visit`, `moved_away`). Only one open follow-up is allowed per member at a time.
-20. **`follow_up_notes`** — Private notes attached to a follow-up and its author. Kept in a separate table so future RLS policies can restrict them to `welfare` and `super_admin` only; note text is never written to `audit_log`.
+20. **`follow_up_notes`** — Private notes attached to a follow-up and its author. RLS permits reads only for `welfare` and `super_admin`; unit leaders and editors cannot read them. Note text is never written to `audit_log`.
 
 ## Roster and events
 
@@ -93,3 +93,12 @@ flowchart LR
 
 25. **`notifications`** — Outbound and in-app messages for a login (`duty_reminder`, `special_date`, `event`, `absentees`, `pending_approval`, `taker_assignment`) with unique `dedupe_key`, delivery statuses for email and push, attempt counter, and `read_at`.
 26. **`push_subscriptions`** — Browser/device web-push endpoints and keys (`p256dh`, `auth`) linked to a login, with an optional device description.
+
+## Login and permission enforcement
+
+- Every policy checks that `auth.uid()` has an active `public.logins` row. Disabling a login therefore blocks its next database request, even if an old session cookie remains.
+- Role checks and unit-leader checks use `SECURITY DEFINER` helpers with an empty `search_path` in the private schema, avoiding policy recursion through `logins` and `login_roles`.
+- Login creation, role changes, unit-alert links, and active-state changes go through checked database functions. A database trigger serializes super-admin removals and prevents deleting the last active super admin. Login rows cannot be deleted.
+- The first real super admin is the bootstrap exception: `npm run admin:create` invites through Supabase Auth and inserts the login and role together over the development database connection because no real super-admin caller exists yet.
+- Auth account blocking follows the database active-state update. If the Auth API step fails, the login remains database-disabled and the admin page exposes a retry action.
+- Supabase Auth public sign-ups must be disabled in the hosted project settings; the app exposes no sign-up page.

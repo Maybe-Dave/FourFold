@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
@@ -34,6 +35,49 @@ const EXPECTED_TABLES = [
   "notifications",
   "push_subscriptions",
 ] as const;
+
+type TablePrivileges = {
+  can_select: boolean;
+  can_insert: boolean;
+  can_update: boolean;
+  can_delete: boolean;
+};
+
+const NO_TABLE_PRIVILEGES: TablePrivileges = {
+  can_select: false,
+  can_insert: false,
+  can_update: false,
+  can_delete: false,
+};
+
+const AUTHENTICATED_TABLE_PRIVILEGES = {
+  branches: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  settings: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  units: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  departments: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  members: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  member_departments: { can_select: true, can_insert: true, can_update: false, can_delete: true },
+  titles: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  special_dates: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  registrations: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  logins: { can_select: false, can_insert: false, can_update: false, can_delete: false },
+  login_roles: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  unit_leaders: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  audit_log: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  services: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  attendance_lists: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  attendance_marks: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  headcounts: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  absence_suggestions: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  follow_ups: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  follow_up_notes: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  activities: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  roster_entries: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  events: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  event_audiences: { can_select: true, can_insert: true, can_update: false, can_delete: true },
+  notifications: { can_select: true, can_insert: false, can_update: false, can_delete: false },
+  push_subscriptions: { can_select: true, can_insert: true, can_update: true, can_delete: true },
+} satisfies Record<(typeof EXPECTED_TABLES)[number], TablePrivileges>;
 
 type DbConfig = {
   host: string;
@@ -779,29 +823,32 @@ describe("FourFold Stage 2 database schema", () => {
     expect(serialized).not.toContain(secretUpdateText);
   });
 
-  it("g) gives anon and authenticated no access to any of the 26 tables, and restricts service_role on members and audit_log", async () => {
+  it("g) checks exact anon and authenticated table grants and preserves restricted service_role access", async () => {
     for (const table of EXPECTED_TABLES) {
-      for (const role of ["anon", "authenticated"] as const) {
-        const privRes = await client.query<{
-          can_select: boolean;
-          can_insert: boolean;
-          can_update: boolean;
-          can_delete: boolean;
-        }>(
-          `SELECT
-             has_table_privilege($1, $2, 'SELECT') AS can_select,
-             has_table_privilege($1, $2, 'INSERT') AS can_insert,
-             has_table_privilege($1, $2, 'UPDATE') AS can_update,
-             has_table_privilege($1, $2, 'DELETE') AS can_delete`,
-          [role, `public.${table}`]
-        );
-        expect(privRes.rows[0], `${role} on ${table}`).toEqual({
-          can_select: false,
-          can_insert: false,
-          can_update: false,
-          can_delete: false,
-        });
-      }
+      const anonPrivileges = await client.query<TablePrivileges>(
+        `SELECT
+           has_table_privilege('anon', $1, 'SELECT') AS can_select,
+           has_table_privilege('anon', $1, 'INSERT') AS can_insert,
+           has_table_privilege('anon', $1, 'UPDATE') AS can_update,
+           has_table_privilege('anon', $1, 'DELETE') AS can_delete`,
+        [`public.${table}`]
+      );
+      expect(anonPrivileges.rows[0], `anon on ${table}`).toEqual(
+        NO_TABLE_PRIVILEGES
+      );
+
+      const authenticatedPrivileges = await client.query<TablePrivileges>(
+        `SELECT
+           has_table_privilege('authenticated', $1, 'SELECT') AS can_select,
+           has_table_privilege('authenticated', $1, 'INSERT') AS can_insert,
+           has_table_privilege('authenticated', $1, 'UPDATE') AS can_update,
+           has_table_privilege('authenticated', $1, 'DELETE') AS can_delete`,
+        [`public.${table}`]
+      );
+      expect(
+        authenticatedPrivileges.rows[0],
+        `authenticated on ${table}`
+      ).toEqual(AUTHENTICATED_TABLE_PRIVILEGES[table]);
     }
 
     // Verify with real role switches as well.
@@ -815,31 +862,139 @@ describe("FourFold Stage 2 database schema", () => {
       /permission denied for table members/
     );
 
-    await expectSavepointError(
-      client,
-      "sp_authenticated_select",
-      async () => {
-        await client.query("SET LOCAL ROLE authenticated");
-        await client.query("SELECT 1 FROM public.members LIMIT 1");
-      },
-      /permission denied for table members/
+    const noLoginId = (
+      await client.query<{ id: string }>(
+        "SELECT gen_random_uuid()::text AS id"
+      )
+    ).rows[0].id;
+    await client.query(
+      `INSERT INTO auth.users
+         (id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+       VALUES ($1, 'authenticated', 'authenticated', $2, '{}'::jsonb, '{}'::jsonb, now(), now())`,
+      [noLoginId, `no-login-${noLoginId}@example.com`]
     );
+    await client.query("SET LOCAL ROLE authenticated");
+    await client.query(
+      `SELECT
+         set_config('request.jwt.claim.sub', $1, true),
+         set_config('request.jwt.claims', $2, true)`,
+      [noLoginId, JSON.stringify({ sub: noLoginId, role: "authenticated" })]
+    );
+    const noLoginMembers = await client.query<{ count: number }>(
+      "SELECT count(*)::int AS count FROM public.members"
+    );
+    expect(noLoginMembers.rows[0].count).toBe(0);
+    await client.query("RESET ROLE");
 
-    // service_role restrictions.
     const servicePrivs = await client.query<{
+      registrations_select: boolean;
+      registrations_insert: boolean;
+      notifications_select: boolean;
+      notifications_insert: boolean;
       members_delete: boolean;
       audit_update: boolean;
       audit_delete: boolean;
     }>(
       `SELECT
+         has_table_privilege('service_role', 'public.registrations', 'SELECT') AS registrations_select,
+         has_table_privilege('service_role', 'public.registrations', 'INSERT') AS registrations_insert,
+         has_table_privilege('service_role', 'public.notifications', 'SELECT') AS notifications_select,
+         has_table_privilege('service_role', 'public.notifications', 'INSERT') AS notifications_insert,
          has_table_privilege('service_role', 'public.members', 'DELETE') AS members_delete,
          has_table_privilege('service_role', 'public.audit_log', 'UPDATE') AS audit_update,
          has_table_privilege('service_role', 'public.audit_log', 'DELETE') AS audit_delete`
     );
     expect(servicePrivs.rows[0]).toEqual({
+      registrations_select: true,
+      registrations_insert: true,
+      notifications_select: true,
+      notifications_insert: true,
       members_delete: false,
       audit_update: false,
       audit_delete: false,
     });
+
+    const loginColumnPrivs = await client.query<{
+      id_select: boolean;
+      full_name_select: boolean;
+      member_id_select: boolean;
+      active_select: boolean;
+      email_select: boolean;
+      branch_id_select: boolean;
+      created_at_select: boolean;
+      updated_at_select: boolean;
+    }>(
+      `SELECT
+         has_column_privilege('authenticated', 'public.logins', 'id', 'SELECT') AS id_select,
+         has_column_privilege('authenticated', 'public.logins', 'full_name', 'SELECT') AS full_name_select,
+         has_column_privilege('authenticated', 'public.logins', 'member_id', 'SELECT') AS member_id_select,
+         has_column_privilege('authenticated', 'public.logins', 'active', 'SELECT') AS active_select,
+         has_column_privilege('authenticated', 'public.logins', 'email', 'SELECT') AS email_select,
+         has_column_privilege('authenticated', 'public.logins', 'branch_id', 'SELECT') AS branch_id_select,
+         has_column_privilege('authenticated', 'public.logins', 'created_at', 'SELECT') AS created_at_select,
+         has_column_privilege('authenticated', 'public.logins', 'updated_at', 'SELECT') AS updated_at_select`
+    );
+    expect(loginColumnPrivs.rows[0]).toEqual({
+      id_select: true,
+      full_name_select: true,
+      member_id_select: true,
+      active_select: true,
+      email_select: false,
+      branch_id_select: false,
+      created_at_select: false,
+      updated_at_select: false,
+    });
+
+    const context = await getSeedContext(client);
+    const recipient = await client.query<{ id: string }>(
+      "SELECT id FROM public.logins WHERE lower(email) = 'viewer1@example.com' LIMIT 1"
+    );
+    const submissionId = `service-role-${randomUUID()}`;
+    const phone = "+2340000099002";
+    const dedupeKey = `service-role-${randomUUID()}`;
+
+    await client.query("SET LOCAL ROLE service_role");
+    await client.query(
+      `INSERT INTO public.registrations
+         (branch_id, service_group, full_name, phone, gender, submission_id)
+       VALUES ($1, 'adults', 'Service Role Test Registration', $2, 'female', $3)`,
+      [context.branchId, phone, submissionId]
+    );
+    await client.query(
+      `INSERT INTO public.notifications
+         (recipient_login_id, kind, title, body, send_at, dedupe_key)
+       VALUES ($1, 'event', 'Service Role Test', 'Made-up notification', now(), $2)`,
+      [recipient.rows[0].id, dedupeKey]
+    );
+    const serviceReads = await client.query<{ registrations: number; notifications: number }>(
+      `SELECT
+         (SELECT count(*)::int FROM public.registrations WHERE submission_id = $1) AS registrations,
+         (SELECT count(*)::int FROM public.notifications WHERE dedupe_key = $2) AS notifications`,
+      [submissionId, dedupeKey]
+    );
+    expect(serviceReads.rows[0]).toEqual({ registrations: 1, notifications: 1 });
+
+    const member = await client.query<{ id: string }>(
+      "SELECT id FROM public.members LIMIT 1"
+    );
+    await expectSavepointError(
+      client,
+      "sp_service_role_delete_members",
+      () => client.query("DELETE FROM public.members WHERE id = $1", [member.rows[0].id]),
+      /permission denied for table members/
+    );
+    await expectSavepointError(
+      client,
+      "sp_service_role_update_audit",
+      () => client.query("UPDATE public.audit_log SET action = action WHERE false"),
+      /permission denied for table audit_log/
+    );
+    await expectSavepointError(
+      client,
+      "sp_service_role_delete_audit",
+      () => client.query("DELETE FROM public.audit_log WHERE false"),
+      /permission denied for table audit_log/
+    );
+    await client.query("RESET ROLE");
   });
 });

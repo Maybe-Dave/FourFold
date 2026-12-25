@@ -13,6 +13,9 @@
     "seed:dev": "tsx scripts/seed-dev.ts",
     "seed:reset": "tsx scripts/seed-reset.ts",
     "seed:check": "tsx scripts/seed-check.ts",
+    "seed:passwords": "tsx scripts/seed-passwords.ts",
+    "admin:create": "tsx scripts/admin-create.ts",
+    "test:logins": "tsx scripts/test-logins.ts",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {

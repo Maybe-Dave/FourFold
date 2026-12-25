@@ -22,6 +22,8 @@ const ENV_KEYS = [
   "SUPABASE_DB_PASSWORD",
   "NEXT_PUBLIC_SUPABASE_URL",
   "SUPABASE_SECRET_KEY",
+  "TEST_LOGIN_PASSWORD",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
 ] as const;
 
 type EnvKey = (typeof ENV_KEYS)[number];
@@ -73,6 +75,11 @@ export function loadSeedEnv(options: { requireAdmin: boolean }) {
   const dbPassword = getEnvValue(fileEnv, "SUPABASE_DB_PASSWORD");
   const supabaseUrl = getEnvValue(fileEnv, "NEXT_PUBLIC_SUPABASE_URL");
   const secretKey = getEnvValue(fileEnv, "SUPABASE_SECRET_KEY");
+  const testLoginPassword = getEnvValue(fileEnv, "TEST_LOGIN_PASSWORD");
+  const publishableKey = getEnvValue(
+    fileEnv,
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+  );
 
   if (!dbHost) {
     throw new Error("Missing SUPABASE_DB_HOST in .env.local or environment.");
@@ -94,7 +101,15 @@ export function loadSeedEnv(options: { requireAdmin: boolean }) {
     assertDevDatabaseUser(dbUser);
   }
 
-  return { dbHost, dbUser, dbPassword, supabaseUrl, secretKey };
+  return {
+    dbHost,
+    dbUser,
+    dbPassword,
+    supabaseUrl,
+    secretKey,
+    testLoginPassword,
+    publishableKey,
+  };
 }
 
 export async function connectSeedDb(config: {
@@ -223,12 +238,6 @@ export async function applySeedInCurrentTransaction(
   dataset: SeedDataset,
   authIdsByEmail: Map<string, string>
 ): Promise<void> {
-  // Snapshot existing audit_log IDs so we remove only rows created by this seeding transaction.
-  await client.query(
-    `CREATE TEMP TABLE tmp_pre_seed_audit_ids ON COMMIT DROP AS
-     SELECT id FROM public.audit_log`
-  );
-
   const branchRes = await client.query<{ id: string }>(
     "SELECT id FROM public.branches WHERE name = 'Main Branch' LIMIT 1"
   );
@@ -313,31 +322,27 @@ export async function applySeedInCurrentTransaction(
     return { ...spec, id: authId };
   });
 
-  await batchInsert(
-    client,
-    "public.logins",
-    ["id", "branch_id", "full_name", "email", "member_id", "active"],
-    loginRows.map((l) => [l.id, branchId, l.fullName, l.email, l.memberId, true]),
-    "ON CONFLICT (id) DO NOTHING"
-  );
-
-  await batchInsert(
-    client,
-    "public.login_roles",
-    ["login_id", "role"],
-    loginRows.map((l) => [l.id, l.role]),
-    "ON CONFLICT (login_id, role) DO NOTHING"
-  );
-
-  await batchInsert(
-    client,
-    "public.unit_leaders",
-    ["login_id", "unit_id"],
-    loginRows
-      .filter((l) => l.leaderUnitName !== null)
-      .map((l) => [l.id, getUnitId(l.leaderUnitName!)]),
-    "ON CONFLICT (login_id, unit_id) DO NOTHING"
-  );
+  await withSeedSuperAdmin(client, async () => {
+    for (const login of loginRows) {
+      const unitIds = login.leaderUnitName
+        ? [getUnitId(login.leaderUnitName)]
+        : [];
+      await client.query(
+        `SELECT public.admin_save_login(
+           $1, $2, $3, $4, $5, $6::public.app_role[], $7::uuid[]
+         )`,
+        [
+          login.id,
+          branchId,
+          login.fullName,
+          login.email,
+          login.memberId,
+          [login.role],
+          unitIds,
+        ]
+      );
+    }
+  });
 
   // 3. Member departments
   await batchInsert(
@@ -478,15 +483,10 @@ export async function applySeedInCurrentTransaction(
     "ON CONFLICT (service_id, service_group) DO NOTHING"
   );
 
-  // Remove only the audit_log rows created during this seeding transaction.
-  await client.query(
-    `DELETE FROM public.audit_log
-      WHERE id NOT IN (SELECT id FROM tmp_pre_seed_audit_ids)`
-  );
 }
 
 export async function wipeActivityAndSeedLogins(client: Client): Promise<void> {
-  // Preserve branches, settings, units, departments, activities, and non-seed logins.
+  // Preserve people, login rows, and append-only audit history.
   await client.query("DELETE FROM public.push_subscriptions");
   await client.query("DELETE FROM public.notifications");
   await client.query("DELETE FROM public.event_audiences");
@@ -503,40 +503,39 @@ export async function wipeActivityAndSeedLogins(client: Client): Promise<void> {
   await client.query("DELETE FROM public.titles");
   await client.query("DELETE FROM public.member_departments");
 
-  const seedEmailsLower = SEED_LOGIN_EMAILS.map((e) => e.toLowerCase());
-
-  await client.query(
-    `DELETE FROM public.unit_leaders
-      WHERE login_id IN (
-        SELECT id FROM public.logins WHERE lower(email) = ANY($1::text[])
-      )`,
-    [seedEmailsLower]
-  );
-
-  await client.query(
-    `DELETE FROM public.login_roles
-      WHERE login_id IN (
-        SELECT id FROM public.logins WHERE lower(email) = ANY($1::text[])
-      )`,
-    [seedEmailsLower]
-  );
-
-  // Detach any non-seed login from members before clearing members so non-seed logins stay intact.
-  await client.query(
-    `UPDATE public.logins
-        SET member_id = NULL
-      WHERE lower(email) <> ALL($1::text[])
-        AND member_id IS NOT NULL`,
-    [seedEmailsLower]
-  );
-
-  await client.query(
-    `DELETE FROM public.logins
-      WHERE lower(email) = ANY($1::text[])`,
-    [seedEmailsLower]
-  );
-
   await client.query("DELETE FROM public.services");
-  await client.query("DELETE FROM public.members");
-  await client.query("DELETE FROM public.audit_log");
+}
+
+async function withSeedSuperAdmin(
+  client: Client,
+  operation: () => Promise<void>
+): Promise<void> {
+  const { rows } = await client.query<{ id: string }>(
+    `SELECT l.id
+       FROM public.logins AS l
+       JOIN public.login_roles AS lr ON lr.login_id = l.id
+      WHERE l.active
+        AND lr.role = 'super_admin'
+      ORDER BY l.id
+      LIMIT 1`
+  );
+  const superAdminId = rows[0]?.id;
+  if (!superAdminId) {
+    throw new Error(
+      "No active super admin is available to run the checked seed login updates."
+    );
+  }
+
+  await client.query("SET LOCAL ROLE authenticated");
+  await client.query(
+    `SELECT
+       set_config('request.jwt.claim.sub', $1, true),
+       set_config('request.jwt.claims', $2, true)`,
+    [superAdminId, JSON.stringify({ sub: superAdminId, role: "authenticated" })]
+  );
+  try {
+    await operation();
+  } finally {
+    await client.query("RESET ROLE");
+  }
 }
