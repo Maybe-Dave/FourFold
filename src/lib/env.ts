@@ -28,3 +28,11 @@ export function getSupabasePublicEnv(): {
 export function getSupabaseSecretKey(): string {
   return assertPresent("SUPABASE_SECRET_KEY", process.env.SUPABASE_SECRET_KEY);
 }
+
+// The browser needs the VAPID public key to subscribe to push. It is optional:
+// when it is not configured, the app simply hides the "notify me" control.
+export function getVapidPublicKey(): string | null {
+  // Read the full literal name so Next.js can inline it in the browser bundle.
+  const value = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  return value ? value : null;
+}

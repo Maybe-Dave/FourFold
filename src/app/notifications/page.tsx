@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireActiveLogin } from "@/lib/auth";
+import { getVapidPublicKey } from "@/lib/env";
 import { MarkAllReadForm, MarkReadForm } from "./notifications-forms";
+import { PushToggle } from "./push-toggle";
 
 export const instant = false;
 
@@ -26,10 +28,14 @@ export default async function NotificationsPage() {
 
   const notifications = data ?? [];
   const unread = notifications.filter((item) => item.read_at === null).length;
+  const vapidPublicKey = getVapidPublicKey();
 
   return (
     <main>
       <h1>Notifications</h1>
+
+      <PushToggle vapidPublicKey={vapidPublicKey} />
+
       <p>
         {unread === 0
           ? "You are all caught up."

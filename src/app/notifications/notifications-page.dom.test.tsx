@@ -24,6 +24,14 @@ vi.mock("./notifications-forms", () => ({
   MarkAllReadForm: () => <div>mark-all-read-form</div>,
 }));
 
+vi.mock("./push-toggle", () => ({
+  PushToggle: () => <div>push-toggle</div>,
+}));
+
+vi.mock("@/lib/env", () => ({
+  getVapidPublicKey: () => null,
+}));
+
 const ID_ONE = "9a7f3805-a54b-4730-9da2-bd90e8a13390";
 const ID_TWO = "9a7f3805-a54b-4730-9da2-bd90e8a13391";
 

@@ -16,7 +16,6 @@ let welfareId: string;
 let superAdminId: string;
 let openingPrayerId: string;
 let unitAId: string;
-let unitBId: string;
 let loginInUnitA: string;
 let loginInUnitB: string;
 
@@ -117,7 +116,7 @@ describe("Stage 9 notifications database workflows", () => {
     const units = [...byUnit.entries()];
     if (units.length < 2) throw new Error("Need two logins in different units.");
     [unitAId, loginInUnitA] = units[0];
-    [unitBId, loginInUnitB] = units[1];
+    loginInUnitB = units[1][1];
   });
 
   afterAll(async () => {
