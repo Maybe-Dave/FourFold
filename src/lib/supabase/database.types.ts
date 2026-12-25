@@ -685,11 +685,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_approve_attendance_list":
+            "admin_add_roster_entry":
+{ Args: { "p_activity_id": string,"p_login_id": string,"p_note"?: string,"p_service_id": string }; Returns: Json
+                           },
+"admin_approve_attendance_list":
 { Args: { "p_expected_revision": number,"p_list_id": string }; Returns: number
                            },
 "admin_assign_attendance_taker":
 { Args: { "p_list_id": string,"p_taker_id": string }; Returns: undefined
+                           },
+"admin_cancel_event":
+{ Args: { "p_event_id": string }; Returns: Json
                            },
 "admin_confirm_registration_existing":
 { Args: { "p_member_id": string,"p_registration_id": string }; Returns: undefined
@@ -697,8 +703,24 @@ isOneToOne: false
 "admin_confirm_registration_new":
 { Args: { "p_address": string,"p_birthday": string,"p_email": string,"p_first_visit_on": string,"p_full_name": string,"p_gender": Database["public"]['Enums']["gender_type"],"p_phone": string,"p_phone_owner": Database["public"]['Enums']["phone_owner_type"],"p_registration_id": string,"p_unit_id": string }; Returns: string
                            },
+"admin_copy_roster_month":
+{ Args: { "p_source_month": number,"p_source_year": number,"p_target_month": number,"p_target_year": number }; Returns: Json
+                           },
+"admin_create_event":
+{ Args: { "p_department_ids": (string)[],"p_details": string,"p_ends_at": string,"p_for_everyone": boolean,"p_place": string,"p_starts_at": string,"p_title": string,"p_unit_ids": (string)[] }; Returns: Json
+                           },
 "admin_delete_special_date":
 { Args: { "p_special_date_id": string }; Returns: undefined
+                           },
+"admin_events_list":
+{ Args: { "p_include_cancelled"?: boolean }; Returns: {
+              "audiences": Json,"cancelled_at": string,"details": string,"ends_at": string,"for_everyone": boolean,"id": string,"place": string,"starts_at": string,"title": string
+            }[]
+                           },
+"admin_list_activities":
+{ Args: { "p_include_inactive"?: boolean }; Returns: {
+              "active": boolean,"id": string,"name": string,"sort_order": number
+            }[]
                            },
 "admin_list_logins":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -716,14 +738,23 @@ isOneToOne: false
 "admin_reject_registration":
 { Args: { "p_registration_id": string }; Returns: undefined
                            },
+"admin_remove_roster_entry":
+{ Args: { "p_entry_id": string }; Returns: Json
+                           },
 "admin_reopen_attendance_list":
 { Args: { "p_list_id": string }; Returns: undefined
+                           },
+"admin_save_activity":
+{ Args: { "p_active": boolean,"p_id"?: string,"p_name": string,"p_sort_order": number }; Returns: Json
                            },
 "admin_save_login":
 { Args: { "p_branch_id": string,"p_email": string,"p_full_name": string,"p_login_id": string,"p_member_id": string,"p_roles": (Database["public"]['Enums']["app_role"])[],"p_unit_ids": (string)[] }; Returns: undefined
                            },
 "admin_set_login_active":
 { Args: { "p_active": boolean,"p_login_id": string }; Returns: undefined
+                           },
+"admin_update_roster_entry":
+{ Args: { "p_activity_id": string,"p_entry_id": string,"p_login_id": string,"p_note"?: string }; Returns: Json
                            },
 "attendance_active_takers":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -769,8 +800,18 @@ isOneToOne: false
 "attendance_submit_list":
 { Args: { "p_expected_revision"?: number,"p_finished_at": string,"p_list_id": string,"p_member_ids": (string)[],"p_submission_id": string }; Returns: Json
                            },
+"events_for_me":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "audiences": Json,"details": string,"ends_at": string,"for_everyone": boolean,"id": string,"place": string,"starts_at": string,"title": string
+            }[]
+                           },
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"roster_for_month":
+{ Args: { "p_month": number,"p_year": number }; Returns: {
+              "activity_id": string,"activity_name": string,"entry_id": string,"login_id": string,"login_name": string,"note": string,"service_date": string,"service_id": string,"service_kind": Database["public"]['Enums']["service_kind"],"service_name": string,"start_time": string
+            }[]
                            },
 "search_members":
 { Args: { "p_department_id"?: string,"p_page"?: number,"p_query"?: string,"p_status"?: Database["public"]['Enums']["member_status"],"p_title"?: string,"p_unit_id"?: string }; Returns: {
