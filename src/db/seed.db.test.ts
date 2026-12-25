@@ -5,13 +5,20 @@ import {
   SEED_LOGIN_EMAILS,
   TEST_PEOPLE,
 } from "../../scripts/lib/seed-data";
-import { connectSeedDb, loadSeedEnv } from "../../scripts/lib/seed-db";
+import {
+  connectSeedDb,
+  loadSeedEnv,
+  restoreSeededMembers,
+} from "../../scripts/lib/seed-db";
 
 describe("FourFold Stage 3 dummy data", () => {
   let client: Client;
   let hasSeedData = false;
-  const seedMembers = buildSeedDataset().members;
+  const seedDataset = buildSeedDataset();
+  const seedMembers = seedDataset.members;
   const seedMemberIds = seedMembers.map((member) => member.id);
+  const seedServiceIds = seedDataset.services.map((service) => service.id);
+  const seedListIds = seedDataset.attendanceLists.map((list) => list.id);
 
   beforeAll(async () => {
     const env = loadSeedEnv({ requireAdmin: false });
@@ -119,7 +126,9 @@ describe("FourFold Stage 3 dummy data", () => {
       `SELECT
          count(*) FILTER (WHERE kind = 'sunday')::int AS sundays,
          count(*) FILTER (WHERE kind <> 'sunday')::int AS others
-       FROM public.services`
+      FROM public.services
+      WHERE id = ANY($1::uuid[])`,
+      [seedServiceIds]
     );
     expect(services.rows[0]).toEqual({ sundays: 16, others: 8 });
 
@@ -127,17 +136,21 @@ describe("FourFold Stage 3 dummy data", () => {
       `SELECT
          count(*)::int AS total,
          count(*) FILTER (WHERE status = 'approved')::int AS approved
-       FROM public.attendance_lists`
+       FROM public.attendance_lists
+       WHERE id = ANY($1::uuid[])`,
+      [seedListIds]
     );
     expect(lists.rows[0]).toEqual({ total: 48, approved: 48 });
 
     const marks = await client.query<{ count: number }>(
-      "SELECT count(*)::int AS count FROM public.attendance_marks"
+      "SELECT count(*)::int AS count FROM public.attendance_marks WHERE list_id = ANY($1::uuid[])",
+      [seedListIds]
     );
     expect(marks.rows[0].count).toBe(4620);
 
     const headcounts = await client.query<{ count: number }>(
-      "SELECT count(*)::int AS count FROM public.headcounts"
+      "SELECT count(*)::int AS count FROM public.headcounts WHERE service_id = ANY($1::uuid[])",
+      [seedServiceIds]
     );
     expect(headcounts.rows[0].count).toBe(24);
 
@@ -228,7 +241,9 @@ describe("FourFold Stage 3 dummy data", () => {
          m.full_name,
          COALESCE(string_agg(CASE WHEN am.present THEN 'P' ELSE 'A' END, '' ORDER BY s.service_date), '') AS pattern
        FROM public.members AS m
-       LEFT JOIN public.attendance_marks AS am ON am.member_id = m.id
+       LEFT JOIN public.attendance_marks AS am
+         ON am.member_id = m.id
+        AND am.list_id = ANY($2::uuid[])
        LEFT JOIN public.attendance_lists AS al ON al.id = am.list_id
        LEFT JOIN public.services AS s ON s.id = al.service_id
        WHERE m.id = ANY($1::uuid[])
@@ -240,6 +255,7 @@ describe("FourFold Stage 3 dummy data", () => {
               (member) => member.key === `test-person-${tp.number}`
             )!.id
         ),
+        seedListIds,
       ]
     );
 
@@ -277,4 +293,40 @@ describe("FourFold Stage 3 dummy data", () => {
     );
     expect(badLoginEmails.rows[0].count).toBe(0);
   });
+
+  it("restores seeded member status and became-member date for seed:reset", async (ctx) => {
+    if (!hasSeedData) {
+      ctx.skip("Dummy data is not loaded; run npm run seed:dev first.");
+    }
+
+    const firstTimer = seedMembers.find((member) => member.status === "first_timer");
+    if (!firstTimer) throw new Error("Seed dataset has no first timer to verify.");
+
+    await client.query("BEGIN");
+    try {
+      await client.query(
+        `UPDATE public.members
+            SET status = 'member',
+                inactive_reason = NULL,
+                became_member_on = '2026-12-21'
+          WHERE id = $1`,
+        [firstTimer.id]
+      );
+      await restoreSeededMembers(client, seedDataset);
+
+      const restored = await client.query<{
+        status: string;
+        became_member_on: string | null;
+      }>(
+        "SELECT status::text, became_member_on::text FROM public.members WHERE id = $1",
+        [firstTimer.id]
+      );
+      expect(restored.rows[0]).toEqual({
+        status: "first_timer",
+        became_member_on: null,
+      });
+    } finally {
+      await client.query("ROLLBACK");
+    }
+  }, 180000);
 });

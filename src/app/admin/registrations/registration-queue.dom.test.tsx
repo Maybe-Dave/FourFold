@@ -44,7 +44,7 @@ describe("registration queue form submission", () => {
             email: null,
             unit_id: null,
             first_visit_on: null,
-            created_at: "2026-12-25T12:00:00Z",
+            created_at: "2026-12-24T23:30:00Z",
             likely_matches: [],
           },
         ]}
@@ -88,6 +88,13 @@ describe("registration queue form submission", () => {
     expect((screen.getByLabelText("Unit") as HTMLSelectElement).value).toBe(
       "9a7f3805-a54b-4730-9da2-bd90e8a1339f"
     );
+    expect((screen.getByLabelText("First visit") as HTMLInputElement).value).toBe(
+      "2026-12-25"
+    );
+    expect(screen.getByText("Received: 25 Dec 2026, 12:30 am (Africa/Lagos)")).toBeTruthy();
+    expect(
+      screen.getByText("Change this if they first came on another day.")
+    ).toBeTruthy();
     expect(actions.confirmRegistrationNewAction).toHaveBeenCalledOnce();
   });
 });

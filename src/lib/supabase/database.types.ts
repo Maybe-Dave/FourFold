@@ -57,14 +57,14 @@ isOneToOne: false
                   ]
                 },"attendance_lists": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"assigned_at": string | null,"confirmed_at": string | null,"created_at": string,"id": string,"last_submission_id": string | null,"received_at": string | null,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"status": Database["public"]['Enums']["attendance_list_status"],"submitted_at": string | null,"taker_id": string | null,"updated_at": string,"uploaded_late": boolean
+                    "approved_at": string | null,"approved_by": string | null,"assigned_at": string | null,"confirmed_at": string | null,"created_at": string,"id": string,"last_editor_change_at": string | null,"last_submission_id": string | null,"received_at": string | null,"revision": number,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"status": Database["public"]['Enums']["attendance_list_status"],"submitted_at": string | null,"submitted_by": string | null,"taker_id": string | null,"updated_at": string,"uploaded_late": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"assigned_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"id"?: string,"last_submission_id"?: string | null,"received_at"?: string | null,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"status"?: Database["public"]['Enums']["attendance_list_status"],"submitted_at"?: string | null,"taker_id"?: string | null,"updated_at"?: string,"uploaded_late"?: boolean
+                    "approved_at"?: string | null,"approved_by"?: string | null,"assigned_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"id"?: string,"last_editor_change_at"?: string | null,"last_submission_id"?: string | null,"received_at"?: string | null,"revision"?: number,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"status"?: Database["public"]['Enums']["attendance_list_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"taker_id"?: string | null,"updated_at"?: string,"uploaded_late"?: boolean
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"assigned_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"id"?: string,"last_submission_id"?: string | null,"received_at"?: string | null,"service_group"?: Database["public"]['Enums']["service_group"],"service_id"?: string,"status"?: Database["public"]['Enums']["attendance_list_status"],"submitted_at"?: string | null,"taker_id"?: string | null,"updated_at"?: string,"uploaded_late"?: boolean
+                    "approved_at"?: string | null,"approved_by"?: string | null,"assigned_at"?: string | null,"confirmed_at"?: string | null,"created_at"?: string,"id"?: string,"last_editor_change_at"?: string | null,"last_submission_id"?: string | null,"received_at"?: string | null,"revision"?: number,"service_group"?: Database["public"]['Enums']["service_group"],"service_id"?: string,"status"?: Database["public"]['Enums']["attendance_list_status"],"submitted_at"?: string | null,"submitted_by"?: string | null,"taker_id"?: string | null,"updated_at"?: string,"uploaded_late"?: boolean
                   }
                   Relationships: [
                     {
@@ -78,6 +78,12 @@ isOneToOne: false
       columns: ["service_id"]
 isOneToOne: false
       referencedRelation: "services"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_lists_submitted_by_fkey"
+      columns: ["submitted_by"]
+isOneToOne: false
+      referencedRelation: "logins"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "attendance_lists_taker_id_fkey"
@@ -673,7 +679,13 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "admin_confirm_registration_existing":
+            "admin_approve_attendance_list":
+{ Args: { "p_expected_revision": number,"p_list_id": string }; Returns: number
+                           },
+"admin_assign_attendance_taker":
+{ Args: { "p_list_id": string,"p_taker_id": string }; Returns: undefined
+                           },
+"admin_confirm_registration_existing":
 { Args: { "p_member_id": string,"p_registration_id": string }; Returns: undefined
                            },
 "admin_confirm_registration_new":
@@ -687,6 +699,9 @@ isOneToOne: false
               "active": boolean,"branch_id": string,"email": string,"full_name": string,"login_id": string,"member_id": string,"roles": (Database["public"]['Enums']["app_role"])[],"unit_ids": (string)[]
             }[]
                            },
+"admin_prepare_sunday":
+{ Args: { "p_service_date": string }; Returns: string
+                           },
 "admin_registration_queue":
 { Args: Record<PropertyKey, never>; Returns: {
               "address": string,"birthday": string,"branch_id": string,"created_at": string,"email": string,"first_visit_on": string,"full_name": string,"gender": Database["public"]['Enums']["gender_type"],"id": string,"likely_matches": Json,"phone": string,"phone_owner": Database["public"]['Enums']["phone_owner_type"],"possible_match_member_id": string,"service_group": Database["public"]['Enums']["service_group"],"submission_id": string,"unit_id": string
@@ -695,11 +710,58 @@ isOneToOne: false
 "admin_reject_registration":
 { Args: { "p_registration_id": string }; Returns: undefined
                            },
+"admin_reopen_attendance_list":
+{ Args: { "p_list_id": string }; Returns: undefined
+                           },
 "admin_save_login":
 { Args: { "p_branch_id": string,"p_email": string,"p_full_name": string,"p_login_id": string,"p_member_id": string,"p_roles": (Database["public"]['Enums']["app_role"])[],"p_unit_ids": (string)[] }; Returns: undefined
                            },
 "admin_set_login_active":
 { Args: { "p_active": boolean,"p_login_id": string }; Returns: undefined
+                           },
+"attendance_active_takers":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "full_name": string,"login_id": string
+            }[]
+                           },
+"attendance_approved_list_people":
+{ Args: { "p_list_id": string }; Returns: {
+              "full_name": string,"member_id": string,"member_status": Database["public"]['Enums']["member_status"],"present": boolean,"unit_id": string,"unit_name": string
+            }[]
+                           },
+"attendance_approved_sunday_totals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "present_count": number,"service_date": string,"service_group": Database["public"]['Enums']["service_group"],"unit_id": string,"unit_name": string
+            }[]
+                           },
+"attendance_confirm_list":
+{ Args: { "p_list_id": string }; Returns: undefined
+                           },
+"attendance_dashboard_lists":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "assigned_at": string,"list_id": string,"list_status": Database["public"]['Enums']["attendance_list_status"],"pending_registrations": number,"received_at": string,"revision": number,"service_date": string,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"submitted_at": string,"taker_id": string,"taker_name": string,"uploaded_late": boolean
+            }[]
+                           },
+"attendance_list_people":
+{ Args: { "p_list_id": string }; Returns: {
+              "full_name": string,"member_id": string,"member_status": Database["public"]['Enums']["member_status"],"present": boolean,"unit_id": string,"unit_name": string
+            }[]
+                           },
+"attendance_list_summary":
+{ Args: { "p_list_id": string }; Returns: {
+              "list_id": string,"list_status": Database["public"]['Enums']["attendance_list_status"],"pending_registrations": number,"received_at": string,"revision": number,"service_date": string,"service_group": Database["public"]['Enums']["service_group"],"service_id": string,"submitted_at": string,"taker_id": string,"taker_name": string,"uploaded_late": boolean
+            }[]
+                           },
+"attendance_other_service_headcounts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "adults": number,"children": number,"service_date": string,"service_id": string,"service_kind": Database["public"]['Enums']["service_kind"],"service_name": string,"teens": number
+            }[]
+                           },
+"attendance_save_headcounts":
+{ Args: { "p_adults": number,"p_children": number,"p_service_id": string,"p_teens": number }; Returns: undefined
+                           },
+"attendance_submit_list":
+{ Args: { "p_expected_revision"?: number,"p_finished_at": string,"p_list_id": string,"p_member_ids": (string)[],"p_submission_id": string }; Returns: Json
                            },
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean

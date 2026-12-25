@@ -67,7 +67,7 @@ const AUTHENTICATED_TABLE_PRIVILEGES = {
   services: { can_select: true, can_insert: true, can_update: true, can_delete: false },
   attendance_lists: { can_select: true, can_insert: false, can_update: false, can_delete: false },
   attendance_marks: { can_select: true, can_insert: false, can_update: false, can_delete: false },
-  headcounts: { can_select: true, can_insert: true, can_update: true, can_delete: false },
+  headcounts: { can_select: true, can_insert: false, can_update: false, can_delete: false },
   absence_suggestions: { can_select: true, can_insert: false, can_update: false, can_delete: false },
   follow_ups: { can_select: true, can_insert: false, can_update: false, can_delete: false },
   follow_up_notes: { can_select: true, can_insert: false, can_update: false, can_delete: false },
@@ -661,6 +661,33 @@ describe("FourFold Stage 2 database schema", () => {
           midweekRes.rows[0].id,
         ]),
       /Cannot change kind of service .* because headcounts already exist/
+    );
+  });
+
+  it("refuses changing a service date after attendance lists or headcounts exist", async () => {
+    const ctx = await getSeedContext(client);
+    const serviceRes = await client.query<{ id: string }>(
+      `INSERT INTO public.services (branch_id, kind, service_date, name)
+       VALUES ($1, 'sunday', '2030-12-22', 'Locked service date')
+       RETURNING id`,
+      [ctx.branchId]
+    );
+    const serviceId = serviceRes.rows[0].id;
+    await client.query(
+      `INSERT INTO public.attendance_lists (service_id, service_group)
+       VALUES ($1, 'adults')`,
+      [serviceId]
+    );
+
+    await expectSavepointError(
+      client,
+      "sp_service_date_locked",
+      () =>
+        client.query(
+          "UPDATE public.services SET service_date = '2030-12-29' WHERE id = $1",
+          [serviceId]
+        ),
+      /Cannot change a service date after attendance is recorded/
     );
   });
 

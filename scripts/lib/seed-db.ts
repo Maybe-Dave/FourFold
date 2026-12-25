@@ -485,6 +485,96 @@ export async function applySeedInCurrentTransaction(
 
 }
 
+export async function restoreSeededMembers(
+  client: Client,
+  dataset: SeedDataset
+): Promise<void> {
+  const branchRes = await client.query<{ id: string }>(
+    "SELECT id FROM public.branches WHERE name = 'Main Branch' LIMIT 1"
+  );
+  const branchId = branchRes.rows[0]?.id;
+  if (!branchId) {
+    throw new Error("Main Branch row is missing; seeded members cannot be restored.");
+  }
+
+  const unitsRes = await client.query<{ id: string; name: UnitName }>(
+    "SELECT id, name FROM public.units WHERE branch_id = $1",
+    [branchId]
+  );
+  const unitIdByName = new Map(unitsRes.rows.map((unit) => [unit.name, unit.id]));
+  const rows = dataset.members.map((member) => {
+    const unitId = unitIdByName.get(member.unitName);
+    if (!unitId) {
+      throw new Error(`Unit ${member.unitName} not found; seeded members cannot be restored.`);
+    }
+    return [
+      member.id,
+      branchId,
+      member.fullName,
+      member.phone,
+      member.phoneOwner,
+      member.gender,
+      member.birthday,
+      member.address,
+      member.email,
+      unitId,
+      member.status,
+      member.inactiveReason,
+      member.firstVisitOn,
+      member.becameMemberOn,
+    ];
+  });
+  const casts = [
+    "uuid",
+    "uuid",
+    "text",
+    "text",
+    "public.phone_owner_type",
+    "public.gender_type",
+    "date",
+    "text",
+    "text",
+    "uuid",
+    "public.member_status",
+    "public.inactive_reason_type",
+    "date",
+    "date",
+  ];
+  let parameterIndex = 0;
+  const values = rows.map((row) => {
+    const placeholders = row.map((_, index) => {
+      parameterIndex++;
+      return `$${parameterIndex}::${casts[index]}`;
+    });
+    return `(${placeholders.join(", ")})`;
+  });
+  const flatValues = rows.flat();
+
+  await client.query(
+    `UPDATE public.members AS member
+        SET branch_id = seed.branch_id,
+            full_name = seed.full_name,
+            phone = seed.phone,
+            phone_owner = seed.phone_owner,
+            gender = seed.gender,
+            birthday = seed.birthday,
+            address = seed.address,
+            email = seed.email,
+            unit_id = seed.unit_id,
+            status = seed.status,
+            inactive_reason = seed.inactive_reason,
+            first_visit_on = seed.first_visit_on,
+            became_member_on = seed.became_member_on
+       FROM (VALUES ${values.join(", ")}) AS seed (
+         id, branch_id, full_name, phone, phone_owner, gender, birthday,
+         address, email, unit_id, status, inactive_reason, first_visit_on,
+         became_member_on
+       )
+      WHERE member.id = seed.id`,
+    flatValues
+  );
+}
+
 export async function wipeActivityAndSeedLogins(client: Client): Promise<void> {
   // Preserve people, login rows, and append-only audit history.
   await client.query("DELETE FROM public.push_subscriptions");

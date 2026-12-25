@@ -952,24 +952,68 @@ describe("Stage 4 database permissions", () => {
       );
     });
 
-    await check("attendance_taker", "taker can change a headcount", async () => {
-      await asUser(taker, async () => {
-        const result = await client.query(
-          "UPDATE public.headcounts SET count = count + 1 WHERE id = $1",
-          [fixture.headcountId]
-        );
-        expect(result.rowCount).toBe(1);
-      });
+    await check("attendance_taker", "taker cannot directly update headcounts", async () => {
+      await asUser(taker, () =>
+        expectPermissionDenied(() =>
+          client.query(
+            "UPDATE public.headcounts SET count = count + 1 WHERE id = $1",
+            [fixture.headcountId]
+          )
+        )
+      );
     });
-    await check("attendance_taker", "taker can add a headcount", async () => {
-      await asUser(taker, async () => {
-        const result = await client.query(
-          `INSERT INTO public.headcounts (service_id, service_group, count)
-           VALUES ($1, 'children', 4)`,
-          [fixture.newMidweekId]
-        );
-        expect(result.rowCount).toBe(1);
-      });
+    await check("attendance_taker", "taker cannot directly insert headcounts", async () => {
+      await asUser(taker, () =>
+        expectPermissionDenied(() =>
+          client.query(
+            `INSERT INTO public.headcounts (service_id, service_group, count)
+             VALUES ($1, 'children', 4)`,
+            [fixture.newMidweekId]
+          )
+        )
+      );
+    });
+    await check("editor", "editor cannot directly update headcounts", async () => {
+      await asUser(editor, () =>
+        expectPermissionDenied(() =>
+          client.query(
+            "UPDATE public.headcounts SET count = count + 1 WHERE id = $1",
+            [fixture.headcountId]
+          )
+        )
+      );
+    });
+    await check("editor", "editor cannot directly insert headcounts", async () => {
+      await asUser(editor, () =>
+        expectPermissionDenied(() =>
+          client.query(
+            `INSERT INTO public.headcounts (service_id, service_group, count)
+             VALUES ($1, 'children', 4)`,
+            [fixture.newMidweekId]
+          )
+        )
+      );
+    });
+    await check("super_admin", "super admin cannot directly update headcounts", async () => {
+      await asUser(admin, () =>
+        expectPermissionDenied(() =>
+          client.query(
+            "UPDATE public.headcounts SET count = count + 1 WHERE id = $1",
+            [fixture.headcountId]
+          )
+        )
+      );
+    });
+    await check("super_admin", "super admin cannot directly insert headcounts", async () => {
+      await asUser(admin, () =>
+        expectPermissionDenied(() =>
+          client.query(
+            `INSERT INTO public.headcounts (service_id, service_group, count)
+             VALUES ($1, 'children', 4)`,
+            [fixture.newMidweekId]
+          )
+        )
+      );
     });
     await check("viewer", "viewer cannot add a headcount", async () => {
       await asUser(viewer, () =>

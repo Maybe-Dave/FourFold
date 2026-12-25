@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import type { Enums } from "@/lib/supabase/database.types";
+import { formatLagosDateTime, lagosDate } from "@/lib/dates";
 import {
   confirmRegistrationExistingAction,
   confirmRegistrationNewAction,
@@ -100,7 +101,8 @@ function NewPersonForm({
     address: registration.address ?? "",
     email: registration.email ?? "",
     unitId: registration.unit_id ?? "",
-    firstVisitOn: registration.first_visit_on ?? "",
+    firstVisitOn:
+      registration.first_visit_on ?? lagosDate(registration.created_at),
   });
   const availableUnits = unitsForRegistration(registration, units);
 
@@ -234,6 +236,7 @@ function NewPersonForm({
           }
         />
       </label>
+      <p>Change this if they first came on another day.</p>
       {state.status === "error" ? <p role="alert">{state.message}</p> : null}
       <button type="submit" disabled={pending}>
         {pending ? "Saving..." : "Confirm as new person"}
@@ -339,7 +342,7 @@ export function RegistrationQueue({
           <h2>{registration.full_name}</h2>
           <p>Phone: {registration.phone}</p>
           <p>Group: {registration.service_group}</p>
-          <p>Received: {registration.created_at}</p>
+          <p>Received: {formatLagosDateTime(registration.created_at)} (Africa/Lagos)</p>
           <h3>Likely matches</h3>
           {registration.likely_matches.length === 0 ? (
             <p>No likely matches.</p>

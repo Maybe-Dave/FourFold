@@ -72,7 +72,7 @@ flowchart LR
 ## Attendance
 
 14. **`services`** — Church services for a branch (`sunday`, `midweek`, `friday`, or `other`). Sunday services must fall on a Sunday, only one Sunday service is allowed per branch per date, and `kind` cannot change once lists or headcounts exist.
-15. **`attendance_lists`** — One roll-call list per Sunday service and `service_group` (`adults`, `teens`, or `children`), tracking taker, status (`open`, `confirmed`, `submitted`, `approved`), submission timestamps, and approval details. Approved lists must have both `approved_by` and `approved_at`.
+15. **`attendance_lists`** — One roll-call list per Sunday service and `service_group` (`adults`, `teens`, or `children`), tracking taker, status (`open`, `confirmed`, `submitted`, `approved`), submission timestamps, approval details, and a revision number for rejecting stale editor copies. Approved lists must have both `approved_by` and `approved_at`.
 16. **`attendance_marks`** — One present/absent mark per member per Sunday attendance list, storing the `unit_id` the person belonged to that day. On insert, `unit_id` must match the member's current unit and the list's group; on update, only the recorded `unit_id` must match the list's group so historical lists stay editable after a member changes unit.
 17. **`headcounts`** — Non-negative attendance totals per `service_group` for non-Sunday services (`midweek`, `friday`, `other`), with no names.
 
@@ -110,3 +110,9 @@ The Stage 5 migration adds no tables. `public.submit_registration` is executable
 Editors and super admins use checked database functions for registration queue reads, confirmation as a new person, linking to an existing member, rejecting, and removing a special date. The action functions check the active role again inside PostgreSQL and lock pending registrations before review. Existing-member linking can point to any member in the same branch, including inactive members, without modifying that member.
 
 `public.search_members` is `SECURITY INVOKER`, uses safe arguments and `EXISTS` filters, and relies on Stage 4 row-level policies to return no rows for an inactive login. Search text is matched literally; phone lookup accepts digit-and-separator searches of at least four digits. Member UUIDs produced by the Stage 3 seed data are deterministic; `seed:check` and the database seed tests scope people-related totals to those IDs so made-up trial registrations do not affect them.
+
+## Stage 6 attendance workflows
+
+Attendance lists are submitted through `attendance_submit_list`, which serializes writes per list, records each submission ID and revision, and preserves the unit captured on existing marks. A taker may upload a saved copy after the Sunday deadline only when its device finish time was before local midnight and no later editor change supersedes it. Editors use revision checks for corrections. Approval is serialized with registration attendance updates; the shared lock is acquired before the list lock, and registration review locks the registration row before taking list locks in ascending ID order.
+
+Only the checked headcount function writes non-Sunday totals; authenticated users have no direct headcount INSERT or UPDATE grant. Service dates become immutable after attendance lists or headcounts exist. Approved Sunday totals and approved lists can be read by any active login; unapproved rosters remain restricted to assigned takers, editors, and super admins. First-timers are promoted after the configured consecutive approved-Sunday streak, with the promotion date set to the last Sunday in that streak.

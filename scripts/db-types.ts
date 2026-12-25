@@ -11,7 +11,7 @@ async function main() {
   const generated = await new Promise<string>((resolve, reject) => {
     const child = spawn(
       command,
-      ["gen", "types", "typescript", "--linked", "--schema", "public"],
+      ["gen", "types", "typescript", "--remote", "--schema", "public"],
       {
         cwd: process.cwd(),
         shell: process.platform === "win32",

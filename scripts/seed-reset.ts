@@ -6,6 +6,7 @@ import {
   connectSeedDb,
   ensureSeedAuthUsers,
   loadSeedEnv,
+  restoreSeededMembers,
   wipeActivityAndSeedLogins,
 } from "./lib/seed-db";
 
@@ -40,6 +41,7 @@ async function main() {
     await client.query("BEGIN");
     try {
       await wipeActivityAndSeedLogins(client);
+      await restoreSeededMembers(client, dataset);
       await applySeedInCurrentTransaction(client, dataset, authIdsByEmail);
       await client.query("COMMIT");
     } catch (error) {
