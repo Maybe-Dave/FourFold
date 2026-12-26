@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import {
   updatePasswordAction,
   type FormState,
@@ -15,7 +15,16 @@ export function SetPasswordForm() {
   );
 
   return (
-    <form action={formAction}>
+    <form
+      action={formAction}
+      // Keeps what was typed after an error. The action above still covers a
+      // press before the page has finished loading.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+    >
       <label>
         New password
         <input
@@ -36,10 +45,10 @@ export function SetPasswordForm() {
           required
         />
       </label>
-      <button type="submit" disabled={pending}>
-        Set password
-      </button>
       {state.message ? <p role="alert">{state.message}</p> : null}
+      <button type="submit" disabled={pending}>
+        {pending ? "Saving..." : "Set password"}
+      </button>
     </form>
   );
 }

@@ -1,0 +1,44 @@
+import type { SectionId } from "@/lib/navigation";
+
+const PATHS = {
+  home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
+  attendance:
+    "M9 6h11M9 12h11M9 18h11M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2",
+  people:
+    "M9 4.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14.5c2 .8 3.2 2.7 3.5 5.5",
+  "follow-up":
+    "M5 4h4l1.5 4.5L8 10.5a12 12 0 005.5 5.5l2-2.5L20 15v4c0 .6-.4 1-1 1C10.5 20 4 13.5 4 5c0-.6.4-1 1-1z",
+  calendar:
+    "M5.5 5h13A1.5 1.5 0 0120 6.5v12a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 18.5v-12A1.5 1.5 0 015.5 5zM4 10h16M8 3v4M16 3v4",
+  admin:
+    "M12 3l7 3v5.5c0 4.2-2.8 7.6-7 9.5-4.2-1.9-7-5.3-7-9.5V6zM9 12l2 2 4-4",
+  more: "M4 7h16M4 12h16M4 17h16",
+  bell: "M6 16v-5a6 6 0 0112 0v5l1.5 2h-15zM10 21h4",
+  next: "M9 5l7 7-7 7",
+} satisfies Record<SectionId | "more" | "bell" | "next", string>;
+
+export type IconName = keyof typeof PATHS;
+
+// Icons always sit beside words, so screen readers can skip them.
+export function Icon({
+  name,
+  className = "size-6",
+}: {
+  name: IconName;
+  className?: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={`shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

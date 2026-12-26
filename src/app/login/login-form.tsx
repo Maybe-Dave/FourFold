@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { signInAction, type FormState } from "@/app/auth-actions";
 
 const initialState: FormState = { message: "" };
@@ -12,7 +12,16 @@ export function LoginForm() {
   );
 
   return (
-    <form action={formAction}>
+    <form
+      action={formAction}
+      // Keeps what was typed after an error. The action above still covers a
+      // press before the page has finished loading.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+    >
       <label>
         Email
         <input name="email" type="email" autoComplete="email" required />
@@ -26,10 +35,10 @@ export function LoginForm() {
           required
         />
       </label>
-      <button type="submit" disabled={pending}>
-        Sign in
-      </button>
       {state.message ? <p role="alert">{state.message}</p> : null}
+      <button type="submit" disabled={pending}>
+        {pending ? "Signing in..." : "Sign in"}
+      </button>
     </form>
   );
 }

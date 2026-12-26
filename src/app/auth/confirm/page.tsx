@@ -1,3 +1,4 @@
+import { EntryPage } from "@/components/entry-page";
 import { confirmAction } from "./actions";
 
 export const instant = false;
@@ -24,8 +25,7 @@ export default async function ConfirmPage({
   const validLink = Boolean(tokenHash && acceptedType);
 
   return (
-    <main>
-      <h1>Confirm your FourFold account</h1>
+    <EntryPage title="Confirm your account">
       {firstValue(params.error) ? (
         <p role="alert">This link could not be confirmed. Request a new one.</p>
       ) : null}
@@ -39,6 +39,6 @@ export default async function ConfirmPage({
       ) : (
         <p>This confirmation link is invalid or incomplete.</p>
       )}
-    </main>
+    </EntryPage>
   );
 }

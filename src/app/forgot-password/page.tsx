@@ -1,14 +1,15 @@
 import Link from "next/link";
+import { EntryPage } from "@/components/entry-page";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
 export default function ForgotPasswordPage() {
   return (
-    <main>
-      <h1>Reset password</h1>
+    <EntryPage title="Reset your password">
+      <p>Enter your email and we will send you a link to set a new one.</p>
       <ForgotPasswordForm />
-      <p>
+      <p className="mt-5">
         <Link href="/login">Back to sign in</Link>
       </p>
-    </main>
+    </EntryPage>
   );
 }

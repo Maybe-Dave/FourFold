@@ -1,9 +1,11 @@
 import "server-only";
 
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export async function requireActiveLogin() {
+// Cached for one request, because the menu and the page both check the login.
+export const requireActiveLogin = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
 
@@ -26,7 +28,7 @@ export async function requireActiveLogin() {
   }
 
   return { supabase, user: data.user, login };
-}
+});
 
 export async function requireSuperAdmin() {
   const context = await requireActiveLogin();

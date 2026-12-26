@@ -1,15 +1,14 @@
 import Link from "next/link";
+import { EntryPage } from "@/components/entry-page";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
   return (
-    <main>
-      <h1>FourFold</h1>
-      <h2>Sign in</h2>
+    <EntryPage title="Sign in">
       <LoginForm />
-      <p>
+      <p className="mt-5">
         <Link href="/forgot-password">Forgot your password?</Link>
       </p>
-    </main>
+    </EntryPage>
   );
 }

@@ -47,7 +47,7 @@ export async function signInAction(
     return { message: GENERIC_SIGN_IN_MESSAGE };
   }
 
-  redirect("/account");
+  redirect("/dashboard");
 }
 
 export async function forgotPasswordAction(
@@ -90,7 +90,7 @@ export async function updatePasswordAction(
     return { message: "Password could not be updated. Please try again." };
   }
 
-  redirect("/account");
+  redirect("/dashboard");
 }
 
 export async function signOutAction(): Promise<void> {

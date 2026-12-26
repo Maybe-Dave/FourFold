@@ -1,3 +1,4 @@
+import { EntryPage } from "@/components/entry-page";
 import { requireActiveLogin } from "@/lib/auth";
 import { SetPasswordForm } from "./set-password-form";
 
@@ -7,9 +8,8 @@ export default async function SetPasswordPage() {
   await requireActiveLogin();
 
   return (
-    <main>
-      <h1>Set your FourFold password</h1>
+    <EntryPage title="Set your password">
       <SetPasswordForm />
-    </main>
+    </EntryPage>
   );
 }
