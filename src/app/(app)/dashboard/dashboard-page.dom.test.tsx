@@ -37,13 +37,26 @@ const OVERVIEW = {
   ],
 };
 
+const LIST_ID = "9a7f3805-a54b-4730-9da2-bd90e8a13394";
+const MY_LIST = {
+  list_id: LIST_ID,
+  service_date: "2026-12-27",
+  service_group: "adults",
+  list_status: "open",
+  taker_id: USER_ID,
+  pending_registrations: 2,
+};
+
 const THIS_WEEK = {
   birthdays: [{ name: "Made-up Member", date: "2026-12-28" }],
   anniversaries: [],
   duties: [],
 };
 
-function configureLogin(roles: Array<{ role: string }> = [{ role: "viewer" }]) {
+function configureLogin(
+  roles: Array<{ role: string }> = [{ role: "viewer" }],
+  lists: Array<Record<string, unknown>> = []
+) {
   mocks.rpc.mockImplementation((name: string) => {
     switch (name) {
       case "dashboard_overview":
@@ -74,6 +87,8 @@ function configureLogin(roles: Array<{ role: string }> = [{ role: "viewer" }]) {
         });
       case "attendance_other_service_headcounts":
         return Promise.resolve({ data: [], error: null });
+      case "attendance_dashboard_lists":
+        return Promise.resolve({ data: lists, error: null });
       default:
         return Promise.resolve({ data: [], error: null });
     }
@@ -85,6 +100,7 @@ function configureLogin(roles: Array<{ role: string }> = [{ role: "viewer" }]) {
   }));
   mocks.requireActiveLogin.mockResolvedValue({
     user: { id: USER_ID },
+    login: { full_name: "Made Up Person" },
     supabase: { rpc: mocks.rpc, from: mocks.from },
   });
 }
@@ -99,23 +115,67 @@ describe("dashboard page", () => {
     configureLogin();
     render(await DashboardPage());
 
-    expect(screen.getByText("Members: 285")).toBeTruthy();
-    expect(screen.getByText(/First-timers: 10 \(9 this month\)/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Hello, Made"
+    );
+    const present = screen.getByText("present on Sun 20 Dec");
+    expect(present.previousElementSibling?.textContent).toBe("233");
+    expect(screen.getByText("7 fewer than the Sunday before")).toBeTruthy();
+    expect(screen.getByText("Members").nextElementSibling?.textContent).toBe("285");
+    expect(screen.getByText(/First-timers/).textContent).toMatch(
+      /First-timers9 this month/
+    );
     expect(screen.getByText("Youth")).toBeTruthy();
     expect(screen.getByText("Choir")).toBeTruthy();
-    expect(screen.getByText("Made-up Member — Mon, 28 Dec")).toBeTruthy();
+    expect(screen.getByText("Made-up Member — Mon 28 Dec")).toBeTruthy();
     const link = screen.getByText("Download as Excel") as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe("/api/dashboard/export");
-    // A viewer does not see pending approvals or the welfare follow-up link.
-    expect(screen.queryByText(/Lists awaiting approval/)).toBeNull();
+    // A viewer has nothing to do and sees no one else's work.
+    expect(screen.getByText("Nothing needs you right now.")).toBeTruthy();
+    expect(screen.queryByText(/waiting for your approval/)).toBeNull();
     expect(screen.queryByText(/People to reach out to/)).toBeNull();
   });
 
-  it("shows pending approvals to an editor and the welfare link to welfare", async () => {
-    configureLogin([{ role: "editor" }, { role: "welfare" }]);
+  it("shows an editor what is waiting, and welfare their follow-ups", async () => {
+    configureLogin([{ role: "editor" }, { role: "welfare" }], [MY_LIST]);
     render(await DashboardPage());
 
-    expect(screen.getByText("Lists awaiting approval: 2")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /2 lists are waiting for your approval/ })
+        .getAttribute("href")
+    ).toBe("/attendance");
+    expect(
+      screen.getByRole("link", { name: /2 new registrations to check/ })
+        .getAttribute("href")
+    ).toBe("/admin/registrations");
     expect(screen.getByText(/People to reach out to/)).toBeTruthy();
+    // An editor who does not take lists is not asked to take one.
+    expect(screen.queryByText(/Take the/)).toBeNull();
+    expect(screen.queryByText("Nothing needs you right now.")).toBeNull();
+  });
+
+  it("puts the taker's own list first and hides other people's work", async () => {
+    configureLogin([{ role: "attendance_taker" }], [
+      MY_LIST,
+      { ...MY_LIST, list_id: "other", taker_id: "someone-else" },
+    ]);
+    render(await DashboardPage());
+
+    const first = screen.getAllByRole("link")[0];
+    expect(first.textContent).toBe("Take the Adults listSun 27 Dec");
+    expect(first.getAttribute("href")).toBe(`/attendance/lists/${LIST_ID}`);
+    expect(screen.getAllByText(/Take the/)).toHaveLength(1);
+    expect(screen.queryByText(/registrations to check/)).toBeNull();
+  });
+
+  it("draws the trend and keeps the numbers readable", async () => {
+    configureLogin();
+    render(await DashboardPage());
+
+    expect(
+      screen.getByRole("img", { name: /last 2 Sundays/ }).getAttribute("aria-label")
+    ).toMatch(/lowest 233, highest 240, latest 233/);
+    expect(screen.getByText("Show the numbers")).toBeTruthy();
+    expect(screen.getAllByRole("row")).toHaveLength(3);
   });
 });

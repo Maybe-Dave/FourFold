@@ -1,5 +1,11 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Icon } from "@/components/icons";
+import { GROUP_LABELS } from "@/lib/attendance-draft";
 import { requireActiveLogin } from "@/lib/auth";
+import { formatDay, lagosToday } from "@/lib/dates";
+import { Bars } from "./bars";
+import { TrendChart } from "./trend-chart";
 
 export const instant = false;
 
@@ -27,17 +33,66 @@ type ThisWeek = {
   duties: Array<{ activity: string; service: string; date: string; person: string }>;
 };
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en-NG", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "Africa/Lagos",
-  }).format(new Date(`${value}T00:00:00Z`));
+const GROUPS = ["adults", "teens", "children"] as const;
+
+// "7 more than the Sunday before", or nothing when there is no earlier one.
+function change(now: number, before: number | undefined): string | null {
+  if (before === undefined) return null;
+  const difference = now - before;
+  if (difference === 0) return "The same as the Sunday before";
+  return `${Math.abs(difference)} ${difference > 0 ? "more" : "fewer"} than the Sunday before`;
+}
+
+function Needed({
+  href,
+  title,
+  detail,
+  main = false,
+}: {
+  href: string;
+  title: string;
+  detail: string;
+  main?: boolean;
+}) {
+  return (
+    <li className="border-0 p-0">
+      <Link
+        href={href}
+        className={`flex min-h-16 items-center gap-3 rounded-lg px-4 py-3 no-underline ${
+          main ? "bg-ink text-page" : "border border-line text-ink"
+        }`}
+      >
+        <span className="flex-1">
+          <span className={`block font-bold ${main ? "text-lg" : ""}`}>
+            {title}
+          </span>
+          <span className="block text-sm">{detail}</span>
+        </span>
+        <Icon name="next" />
+      </Link>
+    </li>
+  );
+}
+
+function Week({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div>
+      <h3 className="mt-4 mb-1">{title}</h3>
+      {items.length === 0 ? (
+        <p className="my-0 text-muted">None this week.</p>
+      ) : (
+        <ul className="mt-0">
+          {items.map((item, index) => (
+            <li key={`${item}-${index}`}>{item}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export default async function DashboardPage() {
-  const { supabase, user } = await requireActiveLogin();
+  const { supabase, user, login } = await requireActiveLogin();
 
   const [
     overviewResult,
@@ -46,6 +101,7 @@ export default async function DashboardPage() {
     byDeptResult,
     weekResult,
     otherResult,
+    listsResult,
     rolesResult,
   ] = await Promise.all([
     supabase.rpc("dashboard_overview"),
@@ -54,6 +110,7 @@ export default async function DashboardPage() {
     supabase.rpc("dashboard_attendance_by_department"),
     supabase.rpc("dashboard_this_week"),
     supabase.rpc("attendance_other_service_headcounts"),
+    supabase.rpc("attendance_dashboard_lists"),
     supabase.from("login_roles").select("role").eq("login_id", user.id),
   ]);
 
@@ -73,224 +130,251 @@ export default async function DashboardPage() {
   const overview = overviewResult.data as unknown as Overview;
   const week = weekResult.data as unknown as ThisWeek;
   const trend = trendResult.data;
-  const byUnit = byUnitResult.data;
-  const byDept = byDeptResult.data;
   const otherServices = otherResult.data;
+  // A taker without this reading right simply has no list to show.
+  const lists = listsResult.data ?? [];
   const roles = new Set(rolesResult.data.map(({ role }) => role));
   const isEditor = roles.has("editor") || roles.has("super_admin");
   const isWelfare = roles.has("welfare") || roles.has("super_admin");
+  const isTaker = roles.has("attendance_taker");
 
   const [lastSunday, previousSunday] = overview.sundays;
+  const today = lagosToday();
+  const day = (date: string) => formatDay(date, { today });
+  const myLists = isTaker
+    ? lists.filter(
+        (list) =>
+          list.taker_id === user.id &&
+          (list.list_status === "open" || list.list_status === "confirmed")
+      )
+    : [];
+  const toCheck = isEditor
+    ? lists.reduce((sum, list) => sum + (list.pending_registrations ?? 0), 0)
+    : 0;
+  const waiting = isEditor ? overview.pending_approvals : 0;
 
   return (
-    <main>
-      <h1>Dashboard</h1>
-      <p>
-        <a href="/api/dashboard/export">Download as Excel</a>
-      </p>
+    <main className="max-w-4xl">
+      <h1 className="mb-0">Hello, {login.full_name.split(" ")[0]}</h1>
+      <p className="mt-0.5 text-muted">{formatDay(today, { long: true })}</p>
 
       <section>
-        <h2>At a glance</h2>
-        <ul>
-          <li>Members: {overview.total_members}</li>
-          <li>
-            First-timers: {overview.total_first_timers} ({overview.first_timers_this_month} this
-            month)
-          </li>
-          <li>New members this month: {overview.became_members_this_month}</li>
-          {isEditor ? <li>Lists awaiting approval: {overview.pending_approvals}</li> : null}
+        <h2>Needs you</h2>
+        {myLists.length + waiting + toCheck === 0 && !isWelfare ? (
+          <p className="text-muted">Nothing needs you right now.</p>
+        ) : null}
+        <ul className="mt-2 grid gap-3">
+          {myLists.map((list) => (
+            <Needed
+              key={list.list_id}
+              main
+              href={`/attendance/lists/${list.list_id}`}
+              title={`Take the ${GROUP_LABELS[list.service_group]} list`}
+              detail={day(list.service_date)}
+            />
+          ))}
+          {waiting > 0 ? (
+            <Needed
+              href="/attendance"
+              title={
+                waiting === 1
+                  ? "1 list is waiting for your approval"
+                  : `${waiting} lists are waiting for your approval`
+              }
+              detail="Check the names, then approve"
+            />
+          ) : null}
+          {toCheck > 0 ? (
+            <Needed
+              href="/admin/registrations"
+              title={
+                toCheck === 1
+                  ? "1 new registration to check"
+                  : `${toCheck} new registrations to check`
+              }
+              detail="Add them, or link them to a member"
+            />
+          ) : null}
+          {isWelfare ? (
+            <Needed
+              href="/welfare"
+              title="People to reach out to"
+              detail="Suggested names after the last approved Sunday"
+            />
+          ) : null}
         </ul>
       </section>
 
       <section>
         <h2>Last Sunday</h2>
         {lastSunday ? (
-          <table>
-            <thead>
-              <tr>
-                <th>Service</th>
-                <th>Adults</th>
-                <th>Teens</th>
-                <th>Children</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>{formatDate(lastSunday.service_date)}</td>
-                <td>{lastSunday.adults}</td>
-                <td>{lastSunday.teens}</td>
-                <td>{lastSunday.children}</td>
-                <td>{lastSunday.total}</td>
-              </tr>
-              {previousSunday ? (
-                <tr>
-                  <td>{formatDate(previousSunday.service_date)} (before)</td>
-                  <td>{previousSunday.adults}</td>
-                  <td>{previousSunday.teens}</td>
-                  <td>{previousSunday.children}</td>
-                  <td>{previousSunday.total}</td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
+          <>
+            <p className="my-0 text-6xl font-bold tracking-tight">
+              {lastSunday.total}
+            </p>
+            <p className="my-0">
+              present on {day(lastSunday.service_date)}
+            </p>
+            {change(lastSunday.total, previousSunday?.total) ? (
+              <p className="my-0 text-muted">
+                {change(lastSunday.total, previousSunday?.total)}
+              </p>
+            ) : null}
+            <ul className="mt-4 grid grid-cols-3 gap-3">
+              {GROUPS.map((group) => (
+                <li key={group} className="border-0 p-0">
+                  <span className="block text-2xl font-bold">
+                    {lastSunday[group]}
+                  </span>
+                  <span className="block">{GROUP_LABELS[group]}</span>
+                  <span className="block text-sm text-muted">
+                    {change(lastSunday[group], previousSunday?.[group]) ??
+                      "No earlier Sunday"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
-          <p>No approved Sunday yet.</p>
+          <p>No Sunday has been approved yet.</p>
         )}
       </section>
 
-      <section>
-        <h2>Last 12 Sundays</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Sunday</th>
-              <th>Adults</th>
-              <th>Teens</th>
-              <th>Children</th>
-              <th>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {trend.map((row) => (
-              <tr key={row.service_date}>
-                <td>{formatDate(row.service_date)}</td>
-                <td>{row.adults}</td>
-                <td>{row.teens}</td>
-                <td>{row.children}</td>
-                <td>{row.total}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      {trend.length > 1 ? (
+        <section>
+          <h2>Last {trend.length} Sundays</h2>
+          <TrendChart sundays={trend} />
+          <details className="mt-2">
+            <summary className="flex min-h-11 cursor-pointer items-center text-blue underline underline-offset-3">
+              Show the numbers
+            </summary>
+            <table>
+              <thead>
+                <tr>
+                  <th>Sunday</th>
+                  <th>Adults</th>
+                  <th>Teens</th>
+                  <th>Children</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {trend.map((row) => (
+                  <tr key={row.service_date}>
+                    <td>{day(row.service_date)}</td>
+                    <td>{row.adults}</td>
+                    <td>{row.teens}</td>
+                    <td>{row.children}</td>
+                    <td>{row.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </section>
+      ) : null}
+
+      <div className="grid gap-x-10 computer:grid-cols-2">
+        <section>
+          <h2>By unit, last Sunday</h2>
+          <Bars
+            rows={byUnitResult.data.map((row) => ({
+              ...row,
+              id: row.unit_id,
+              name: row.unit_name,
+            }))}
+          />
+        </section>
+        <section>
+          <h2>By department, last Sunday</h2>
+          <Bars
+            rows={byDeptResult.data.map((row) => ({
+              ...row,
+              id: row.department_id,
+              name: row.department_name,
+            }))}
+          />
+        </section>
+      </div>
 
       <section>
-        <h2>By unit (last Sunday)</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Unit</th>
-              <th>Present</th>
-              <th>Members</th>
-              <th>%</th>
-            </tr>
-          </thead>
-          <tbody>
-            {byUnit.map((row) => (
-              <tr key={row.unit_id}>
-                <td>{row.unit_name}</td>
-                <td>{row.present}</td>
-                <td>{row.members}</td>
-                <td>{row.percent}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <section>
-        <h2>By department (last Sunday)</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Department</th>
-              <th>Present</th>
-              <th>Members</th>
-              <th>%</th>
-            </tr>
-          </thead>
-          <tbody>
-            {byDept.map((row) => (
-              <tr key={row.department_id}>
-                <td>{row.department_name}</td>
-                <td>{row.present}</td>
-                <td>{row.members}</td>
-                <td>{row.percent}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <h2>Church</h2>
+        <ul className="mt-2">
+          <li className="flex justify-between gap-3">
+            <span>Members</span>
+            <span className="font-bold">{overview.total_members}</span>
+          </li>
+          <li className="flex justify-between gap-3">
+            <span>
+              First-timers
+              <span className="block text-sm text-muted">
+                {overview.first_timers_this_month} this month
+              </span>
+            </span>
+            <span className="font-bold">{overview.total_first_timers}</span>
+          </li>
+          <li className="flex justify-between gap-3">
+            <span>Became members this month</span>
+            <span className="font-bold">
+              {overview.became_members_this_month}
+            </span>
+          </li>
+        </ul>
       </section>
 
       <section>
         <h2>Other services</h2>
         {otherServices.length === 0 ? (
-          <p>No other services recorded.</p>
+          <p className="text-muted">No other service has a headcount yet.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Service</th>
-                <th>Adults</th>
-                <th>Teens</th>
-                <th>Children</th>
-              </tr>
-            </thead>
-            <tbody>
-              {otherServices.map((row) => (
-                <tr key={row.service_id}>
-                  <td>
-                    {row.service_name} — {formatDate(row.service_date)}
-                  </td>
-                  <td>{row.adults ?? 0}</td>
-                  <td>{row.teens ?? 0}</td>
-                  <td>{row.children ?? 0}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="mt-2">
+            {otherServices.map((row) => (
+              <li key={row.service_id}>
+                <p className="my-0 font-semibold">{row.service_name}</p>
+                <p className="my-0 text-sm text-muted">
+                  {day(row.service_date)}
+                </p>
+                <p className="my-0">
+                  {GROUPS.map(
+                    (group) =>
+                      `${GROUP_LABELS[group]} ${row[group] ?? "not entered"}`
+                  ).join(" · ")}
+                </p>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
       <section>
         <h2>This week</h2>
-        <h3>Birthdays</h3>
-        {week.birthdays.length === 0 ? (
-          <p>None this week.</p>
-        ) : (
-          <ul>
-            {week.birthdays.map((b, index) => (
-              <li key={`${b.name}-${index}`}>
-                {b.name} — {formatDate(b.date)}
-              </li>
-            ))}
-          </ul>
-        )}
-        <h3>Anniversaries</h3>
-        {week.anniversaries.length === 0 ? (
-          <p>None this week.</p>
-        ) : (
-          <ul>
-            {week.anniversaries.map((a, index) => (
-              <li key={`${a.name}-${index}`}>
-                {a.name} — {a.label} — {formatDate(a.date)}
-              </li>
-            ))}
-          </ul>
-        )}
-        <h3>Duties</h3>
-        {week.duties.length === 0 ? (
-          <p>None this week.</p>
-        ) : (
-          <ul>
-            {week.duties.map((d, index) => (
-              <li key={`${d.activity}-${index}`}>
-                {d.activity} at {d.service} ({formatDate(d.date)}) — {d.person}
-              </li>
-            ))}
-          </ul>
-        )}
+        <Week
+          title="Birthdays"
+          items={week.birthdays.map(({ name, date }) => `${name} — ${day(date)}`)}
+        />
+        <Week
+          title="Anniversaries"
+          items={week.anniversaries.map(
+            ({ name, label, date }) => `${name} — ${label} — ${day(date)}`
+          )}
+        />
+        <Week
+          title="Duties"
+          items={week.duties.map(
+            ({ activity, service, date, person }) =>
+              `${activity} at ${service}, ${day(date)} — ${person}`
+          )}
+        />
       </section>
 
-      {isWelfare ? (
-        <section>
-          <h2>Follow-ups</h2>
-          <p>
-            <a href="/welfare">People to reach out to →</a>
-          </p>
-        </section>
-      ) : null}
+      <p className="mt-8 border-t border-line pt-4">
+        <a
+          href="/api/dashboard/export"
+          className="inline-flex min-h-12 items-center"
+        >
+          Download as Excel
+        </a>
+      </p>
     </main>
   );
 }
