@@ -13,6 +13,7 @@ import { Icon } from "@/components/icons";
 import { GROUP_LABELS } from "@/lib/attendance-draft";
 import { formatDate, formatLagosDateTime, lagosDate } from "@/lib/dates";
 import { searchNames } from "@/lib/name-search";
+import { shownPhone } from "@/lib/phone";
 import type { Enums } from "@/lib/supabase/database.types";
 import {
   confirmRegistrationExistingAction,
@@ -94,10 +95,6 @@ type Review = keyof typeof REVIEWS;
 const NOT_REVIEWED: RegistrationReviewState = { status: "idle", message: "" };
 const MOST_FOUND = 6;
 const outlined = "border-control bg-transparent text-ink";
-
-function shownPhone(phone: string): string {
-  return phone.replace(/^(\+234)(\d{3})(\d{3})(\d{4})$/, "0$2 $3 $4");
-}
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (

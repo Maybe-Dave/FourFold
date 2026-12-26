@@ -320,7 +320,11 @@ export function DeleteSpecialDateForm({
       <input type="hidden" name="member_id" value={memberId} />
       <input type="hidden" name="special_date_id" value={specialDateId} />
       <ActionMessage state={state} />
-      <button type="submit" disabled={pending}>
+      <button
+        type="submit"
+        disabled={pending}
+        className="border-red bg-transparent text-red"
+      >
         Remove special date
       </button>
     </form>

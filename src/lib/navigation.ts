@@ -70,7 +70,7 @@ export function getNavigation({
     paths: ["/members", "/admin/registrations", "/admin/qr"],
     pages: canEdit
       ? [
-          { label: "Members", href: "/members" },
+          { label: "Everyone", href: "/members" },
           { label: "Registrations", href: "/admin/registrations" },
           { label: "QR code", href: "/admin/qr" },
         ]

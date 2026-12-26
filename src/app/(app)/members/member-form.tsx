@@ -50,6 +50,7 @@ export function MemberForm({
 
   return (
     <form
+      className="computer:max-w-[46rem]! computer:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
@@ -123,7 +124,7 @@ export function MemberForm({
           }
         />
       </label>
-      <label>
+      <label className="computer:col-span-2">
         Address
         <textarea
           name="address"
@@ -211,8 +212,16 @@ export function MemberForm({
           }
         />
       </label>
-      {state.status === "error" ? <p role="alert">{state.message}</p> : null}
-      <button type="submit" disabled={pending}>
+      {state.status === "error" ? (
+        <p role="alert" className="computer:col-span-2">
+          {state.message}
+        </p>
+      ) : null}
+      <button
+        type="submit"
+        disabled={pending}
+        className="w-full computer:col-span-2 computer:w-auto"
+      >
         {pending ? "Saving..." : member ? "Save changes" : "Add person"}
       </button>
     </form>

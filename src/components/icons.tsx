@@ -16,6 +16,10 @@ const PATHS = {
   bell: "M6 16v-5a6 6 0 0112 0v5l1.5 2h-15zM10 21h4",
   next: "M9 5l7 7-7 7",
   back: "M15 5l-7 7 7 7",
+  phone:
+    "M5 4h4l1.5 4.5L8 10.5a12 12 0 005.5 5.5l2-2.5L20 15v4c0 .6-.4 1-1 1C10.5 20 4 13.5 4 5c0-.6.4-1 1-1z",
+  pencil:
+    "M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z",
   search: "M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.5 15.5L20 20",
   close: "M6 6l12 12M18 6L6 18",
   check: "M5 12.5l4.5 4.5L19 7.5",
@@ -37,6 +41,8 @@ const PATHS = {
   | "hide"
   | "back"
   | "search"
+  | "phone"
+  | "pencil"
   | "close"
   | "check"
   | "add"

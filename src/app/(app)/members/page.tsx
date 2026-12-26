@@ -2,6 +2,21 @@ import Link from "next/link";
 import type { Enums } from "@/lib/supabase/database.types";
 import { lagosToday } from "@/lib/dates";
 import { requireActiveLogin } from "@/lib/auth";
+import { Icon } from "@/components/icons";
+import { shownPhone } from "@/lib/phone";
+import { MemberFilters, SearchBox } from "./member-filters";
+
+const STATUS_LABELS: Record<Enums<"member_status">, string> = {
+  first_timer: "First timer",
+  member: "Member",
+  inactive: "Inactive",
+};
+
+const STATUS_STYLES: Record<Enums<"member_status">, string> = {
+  first_timer: "bg-violet/10 text-violet",
+  member: "bg-blue-tint text-blue",
+  inactive: "bg-control text-muted",
+};
 
 export const instant = false;
 
@@ -96,83 +111,150 @@ export default async function MembersPage({
   const shown = results.slice(0, 50);
   const hasNext = results.length > 50;
 
+  const activeFilters = [unitId, departmentId, titleName, status].filter(
+    Boolean
+  ).length;
+  const found = hasNext
+    ? "More than 50 people. Add a few more letters to narrow it down."
+    : shown.length === 0
+      ? "No one found. Check the spelling, or clear the filters."
+      : shown.length === 1
+        ? "1 person"
+        : `${shown.length} people`;
+
   return (
     <main>
-      <h1>Members</h1>
-      {canEdit ? <p><Link href="/members/new">Add a person</Link></p> : null}
-      <form method="get">
-        <label>
-          Search name or phone
-          <input name="q" maxLength={160} defaultValue={query} />
-        </label>
-        <label>
-          Unit
-          <select name="unit" defaultValue={unitId ?? ""}>
-            <option value="">All units</option>
-            {units.map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {unit.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Department
-          <select name="department" defaultValue={departmentId ?? ""}>
-            <option value="">All departments</option>
-            {departments.map((department) => (
-              <option key={department.id} value={department.id}>
-                {department.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Current title
-          <select name="title" defaultValue={titleName ?? ""}>
-            <option value="">All current titles</option>
-            {titles.map((title) => (
-              <option key={title} value={title}>
-                {title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Status
-          <select name="status" defaultValue={status ?? ""}>
-            <option value="">All statuses</option>
-            <option value="first_timer">First timer</option>
-            <option value="member">Member</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </label>
-        <button type="submit">Search</button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0!">People</h1>
+        {canEdit ? (
+          <Link
+            href="/members/new"
+            className="flex min-h-11 items-center gap-2 rounded-lg bg-ink px-4 font-medium text-page no-underline"
+          >
+            <Icon name="add" className="size-5" />
+            Add a person
+          </Link>
+        ) : null}
+      </div>
+
+      <form method="get" className="mt-4 block! max-w-[52rem]!">
+        <SearchBox value={query} />
+        <MemberFilters active={activeFilters}>
+          <label className="m-0!">
+            Unit
+            <select name="unit" defaultValue={unitId ?? ""}>
+              <option value="">All units</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="m-0!">
+            Department
+            <select name="department" defaultValue={departmentId ?? ""}>
+              <option value="">All departments</option>
+              {departments.map((department) => (
+                <option key={department.id} value={department.id}>
+                  {department.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="m-0!">
+            Title now
+            <select name="title" defaultValue={titleName ?? ""}>
+              <option value="">All titles</option>
+              {titles.map((title) => (
+                <option key={title} value={title}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="m-0!">
+            Status
+            <select name="status" defaultValue={status ?? ""}>
+              <option value="">Everyone</option>
+              <option value="first_timer">First timers</option>
+              <option value="member">Members</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </label>
+        </MemberFilters>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button type="submit" className="w-full tablet:w-auto">
+            Search
+          </button>
+          {query || activeFilters > 0 ? (
+            <Link href="/members" className="text-muted">
+              Clear
+            </Link>
+          ) : null}
+        </div>
       </form>
 
-      <ul>
+      <p aria-live="polite" className="mt-6 mb-2 text-sm text-muted">
+        {found}
+      </p>
+
+      <ul className="m-0 max-w-[52rem] list-none p-0">
         {shown.map((member) => (
-          <li key={member.id}>
-            <Link href={`/members/${member.id}`}>{member.full_name}</Link>
-            {" — "}
-            {member.phone}
-            {" — "}
-            {unitNameById.get(member.unit_id) ?? "Unknown unit"}
-            {" — "}
-            {member.status}
-            {canEdit ? <> — <Link href={`/members/${member.id}`}>Edit</Link></> : null}
+          <li
+            key={member.id}
+            className="flex items-stretch gap-2 border-t border-line"
+          >
+            <Link
+              href={`/members/${member.id}`}
+              className="flex min-h-14 flex-1 flex-col justify-center gap-0.5 py-2 no-underline"
+            >
+              <span className="font-medium text-ink">{member.full_name}</span>
+              <span className="text-sm text-muted">
+                {unitNameById.get(member.unit_id) ?? "No unit"}
+                <span
+                  className={`ml-2 rounded px-1.5 py-0.5 text-xs ${
+                    STATUS_STYLES[member.status]
+                  }`}
+                >
+                  {STATUS_LABELS[member.status]}
+                </span>
+              </span>
+            </Link>
+            <a
+              href={`tel:${member.phone}`}
+              aria-label={`Call ${member.full_name} on ${shownPhone(member.phone)}`}
+              className="my-1 flex w-12 items-center justify-center rounded-lg border border-line text-ink no-underline"
+            >
+              <Icon name="phone" className="size-5" />
+            </a>
           </li>
         ))}
       </ul>
 
-      <nav aria-label="Member search pages">
-        {page > 1 ? (
-          <a href={pageHref(params, page - 1)}>Previous page</a>
-        ) : null}
-        {hasNext ? (
-          <a href={pageHref(params, page + 1)}>Next page</a>
-        ) : null}
-      </nav>
+      {page > 1 || hasNext ? (
+        <nav
+          aria-label="Pages of people"
+          className="mt-4 flex gap-3 border-t border-line pt-4"
+        >
+          {page > 1 ? (
+            <a
+              href={pageHref(params, page - 1)}
+              className="flex min-h-11 items-center rounded-lg border border-line px-4 no-underline"
+            >
+              Back
+            </a>
+          ) : null}
+          {hasNext ? (
+            <a
+              href={pageHref(params, page + 1)}
+              className="flex min-h-11 items-center rounded-lg border border-line px-4 no-underline"
+            >
+              More people
+            </a>
+          ) : null}
+        </nav>
+      ) : null}
     </main>
   );
 }
