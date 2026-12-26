@@ -29,11 +29,12 @@ export function EntryPage({
             className="absolute inset-0 size-full object-cover object-[50%_62%] entry-art"
           />
         </picture>
-        <p className="absolute inset-x-10 bottom-10 hidden text-3xl leading-tight font-semibold tracking-tight text-balance text-white computer:block">
-          Know who came.
-          <br />
-          Care for who didn&rsquo;t.
-        </p>
+        <blockquote className="absolute inset-x-10 bottom-10 hidden max-w-lg text-white computer:block">
+          <p className="text-3xl leading-tight font-semibold tracking-tight text-balance">
+            Jesus Christ the same yesterday, and today, and forever.
+          </p>
+          <cite className="mt-3 block text-lg not-italic">Hebrews 13:8</cite>
+        </blockquote>
       </div>
       <main className="relative -mt-6 flex w-full max-w-none flex-1 flex-col rounded-t-3xl bg-page px-5 pt-7 computer:mt-0 computer:justify-center computer:rounded-none computer:px-10 computer:py-12">
         <div className="mx-auto w-full max-w-md">
