@@ -17,7 +17,13 @@
     "admin:create": "tsx scripts/admin-create.ts",
     "test:logins": "tsx scripts/test-logins.ts",
     "db:types": "tsx scripts/db-types.ts",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "verify": "npm run check && npm run test:db",
+    "backup": "tsx scripts/backup.ts",
+    "restore": "tsx scripts/restore.ts",
+    "check:live": "tsx scripts/check-live-clean.ts",
+    "template:members": "tsx scripts/member-template.ts",
+    "import:members": "tsx scripts/import-members.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

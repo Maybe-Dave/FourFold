@@ -829,6 +829,9 @@ isOneToOne: false
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"members_import_row":
+{ Args: { "p_address"?: string,"p_birthday"?: string,"p_departments"?: (string)[],"p_email"?: string,"p_full_name": string,"p_gender": Database["public"]['Enums']["gender_type"],"p_phone": string,"p_phone_owner"?: Database["public"]['Enums']["phone_owner_type"],"p_unit": string }; Returns: string
+                           },
 "notifications_due":
 { Args: { "p_channel": string,"p_limit"?: number }; Returns: {
               "body": string,"email": string,"full_name": string,"id": string,"kind": Database["public"]['Enums']["notification_kind"],"link": string,"recipient_login_id": string,"send_at": string,"title": string

@@ -40,3 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Backups and member imports (may contain real member data)
+/backups/
+/member-template.xlsx
+/*.csv

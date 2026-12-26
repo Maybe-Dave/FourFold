@@ -1,0 +1,40 @@
+name: Weekly backup
+
+# Runs once a week and after a manual trigger. It makes one encrypted, data-only
+# backup and uploads it as a build artifact, i.e. stored on GitHub (outside
+# Supabase) and encrypted with BACKUP_PASSPHRASE. Add these repository secrets
+# before enabling (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_DB_HOST, SUPABASE_DB_USER, SUPABASE_DB_PASSWORD, BACKUP_PASSPHRASE
+# Point them at whichever project you want backed up (the real one before launch).
+
+on:
+  schedule:
+    - cron: "17 2 * * 0" # Sundays 02:17 UTC
+  workflow_dispatch: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Make encrypted backup
+        env:
+          SUPABASE_DB_HOST: ${{ secrets.SUPABASE_DB_HOST }}
+          SUPABASE_DB_USER: ${{ secrets.SUPABASE_DB_USER }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: npm run backup
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourfold-backup
+          path: |
+            backups/*.sql.enc
+            backups/*.counts.json
+          retention-days: 90
+          if-no-files-found: error
