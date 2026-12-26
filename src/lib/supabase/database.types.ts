@@ -800,6 +800,27 @@ isOneToOne: false
 "attendance_submit_list":
 { Args: { "p_expected_revision"?: number,"p_finished_at": string,"p_list_id": string,"p_member_ids": (string)[],"p_submission_id": string }; Returns: Json
                            },
+"dashboard_attendance_by_department":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "department_id": string,"department_name": string,"members": number,"percent": number,"present": number
+            }[]
+                           },
+"dashboard_attendance_by_unit":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "members": number,"percent": number,"present": number,"unit_id": string,"unit_name": string
+            }[]
+                           },
+"dashboard_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"dashboard_sunday_trend":
+{ Args: { "p_count"?: number }; Returns: {
+              "adults": number,"children": number,"service_date": string,"teens": number,"total": number
+            }[]
+                           },
+"dashboard_this_week":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "events_for_me":
 { Args: Record<PropertyKey, never>; Returns: {
               "audiences": Json,"details": string,"ends_at": string,"for_everyone": boolean,"id": string,"place": string,"starts_at": string,"title": string

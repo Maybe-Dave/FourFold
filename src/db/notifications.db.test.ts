@@ -343,16 +343,27 @@ describe("Stage 9 notifications database workflows", () => {
   it("lets the delivery worker read due rows and record outcomes, but not an ordinary login", async () => {
     await setupClient.query("BEGIN");
     try {
-      await generate(setupClient);
-
-      // Service-role context (no auth.uid()): read due email rows.
-      const due = await setupClient.query<{ id: string; email: string }>(
-        "SELECT id, email FROM public.notifications_due('email', 100)"
+      // Insert our own due, pending notification so the test does not depend on
+      // whatever the generator produced or on rows a real deployment's worker
+      // has already delivered (on a live DB those are already "sent").
+      const target = randomUUID();
+      await setupClient.query(
+        `INSERT INTO public.notifications
+           (id, recipient_login_id, kind, title, body, link, send_at, dedupe_key)
+         VALUES ($1, $2, 'absentees', 'Due email for the worker',
+                 'A pending notification that is due now.', '/notifications',
+                 now() - interval '1 hour', $3)`,
+        [target, welfareId, `test_due_email:${target}`]
       );
-      expect(due.rows.length).toBeGreaterThan(0);
+
+      // Service-role context (no auth.uid()): our row is read as due for email.
+      const due = await setupClient.query<{ id: string; email: string }>(
+        "SELECT id, email FROM public.notifications_due('email', 500) WHERE id = $1",
+        [target]
+      );
+      expect(due.rows.length).toBe(1);
       expect(due.rows[0].email).toContain("@");
 
-      const target = due.rows[0].id;
       await setupClient.query(
         "SELECT public.notifications_mark_delivered($1, 'email', 'sent')",
         [target]

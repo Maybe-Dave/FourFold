@@ -454,6 +454,44 @@ type FunctionOverrides = {
     Args: Record<PropertyKey, never>;
     Returns: Json;
   };
+  dashboard_overview: {
+    Args: Record<PropertyKey, never>;
+    Returns: Json;
+  };
+  dashboard_sunday_trend: {
+    Args: { p_count?: number };
+    Returns: Array<{
+      service_date: string;
+      adults: number;
+      teens: number;
+      children: number;
+      total: number;
+    }>;
+  };
+  dashboard_attendance_by_unit: {
+    Args: Record<PropertyKey, never>;
+    Returns: Array<{
+      unit_id: string;
+      unit_name: string;
+      present: number;
+      members: number;
+      percent: number;
+    }>;
+  };
+  dashboard_attendance_by_department: {
+    Args: Record<PropertyKey, never>;
+    Returns: Array<{
+      department_id: string;
+      department_name: string;
+      present: number;
+      members: number;
+      percent: number;
+    }>;
+  };
+  dashboard_this_week: {
+    Args: Record<PropertyKey, never>;
+    Returns: Json;
+  };
 };
 
 type EventAudience = {
