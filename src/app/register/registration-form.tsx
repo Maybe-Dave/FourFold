@@ -44,6 +44,14 @@ const GROUP_OPTIONS = (Object.keys(GROUPS) as RegistrationGroup[]).map(
   (value) => ({ value, label: GROUPS[value].label })
 );
 
+const HIDDEN = {
+  position: "absolute",
+  left: "-10000px",
+  width: "1px",
+  height: "1px",
+  overflow: "hidden",
+} as const;
+
 const BIRTHDAY_BOXES = [
   { key: "day", label: "Day", length: 2, autoComplete: "bday-day" },
   { key: "month", label: "Month", length: 2, autoComplete: "bday-month" },
@@ -336,7 +344,10 @@ export function RegistrationForm({
               </span>
             </label>
           )}
-          <div aria-hidden="true" className="absolute -left-[10000px]">
+          {/* A trap for form-filling robots. The position is written here
+              and not as a class, so it stays off screen even if the styles
+              have not loaded. */}
+          <div aria-hidden="true" style={HIDDEN}>
             <label>
               Leave this field empty
               <input name="website" tabIndex={-1} autoComplete="off" />
