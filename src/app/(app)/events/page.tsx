@@ -83,18 +83,31 @@ export default async function EventsPage() {
       <h1>Events</h1>
 
       <section>
-        <h2>Upcoming</h2>
+        <h2 className="text-base!">Coming up</h2>
         {mine.length === 0 ? (
-          <p>No upcoming events for you.</p>
+          <p className="text-muted">Nothing coming up for you.</p>
         ) : (
-          <ul>
+          <ul className="m-0 grid list-none gap-4 p-0 computer:grid-cols-2">
             {mine.map((event) => (
-              <li key={event.id}>
-                <strong>{event.title}</strong>
-                <p>{formatWhen(event.starts_at, event.ends_at)}</p>
-                {event.place ? <p>{event.place}</p> : null}
-                {event.details ? <p>{event.details}</p> : null}
-                <p>For: {audienceLabel(event.for_everyone, event.audiences)}</p>
+              <li
+                key={event.id}
+                className="rounded-xl border border-line p-4"
+              >
+                <p className="m-0 font-medium">{event.title}</p>
+                <p className="mt-1 mb-0 text-sm">
+                  {formatWhen(event.starts_at, event.ends_at)}
+                </p>
+                {event.place ? (
+                  <p className="mt-1 mb-0 text-sm text-muted">{event.place}</p>
+                ) : null}
+                {event.details ? (
+                  <p className="mt-2 mb-0 whitespace-pre-line">
+                    {event.details}
+                  </p>
+                ) : null}
+                <p className="mt-2 mb-0 text-sm text-muted">
+                  For {audienceLabel(event.for_everyone, event.audiences)}
+                </p>
               </li>
             ))}
           </ul>
@@ -103,23 +116,38 @@ export default async function EventsPage() {
 
       {canEdit ? (
         <>
-          <section>
-            <h2>Create an event</h2>
-            <CreateEventForm units={units} departments={departments} />
+          <section className="mt-10">
+            <details className="rounded-xl border border-line p-4">
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+                Add an event
+              </summary>
+              <CreateEventForm units={units} departments={departments} />
+            </details>
           </section>
 
-          <section>
-            <h2>All events</h2>
+          <section className="mt-10">
+            <h2 className="text-base!">All events</h2>
             {managed.length === 0 ? (
-              <p>No events yet.</p>
+              <p className="text-muted">No events yet.</p>
             ) : (
-              <ul>
+              <ul className="m-0 list-none p-0">
                 {managed.map((event) => (
-                  <li key={event.id}>
-                    <strong>{event.title}</strong>
-                    {event.cancelled_at ? " — cancelled" : ""}
-                    <p>{formatWhen(event.starts_at, event.ends_at)}</p>
-                    <p>For: {audienceLabel(event.for_everyone, event.audiences)}</p>
+                  <li
+                    key={event.id}
+                    className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3"
+                  >
+                    <span>
+                      <span className="font-medium">{event.title}</span>
+                      {event.cancelled_at ? (
+                        <span className="ml-2 rounded bg-control px-1.5 py-0.5 text-xs text-muted">
+                          Called off
+                        </span>
+                      ) : null}
+                      <span className="block text-sm text-muted">
+                        {formatWhen(event.starts_at, event.ends_at)} · for{" "}
+                        {audienceLabel(event.for_everyone, event.audiences)}
+                      </span>
+                    </span>
                     {event.cancelled_at ? null : (
                       <CancelEventForm eventId={event.id} />
                     )}

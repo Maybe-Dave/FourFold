@@ -15,8 +15,18 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
+  default: ({
+    href,
+    children,
+    ...props
+  }: {
+    href: string;
+    children: React.ReactNode;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
   ),
 }));
 
@@ -104,6 +114,34 @@ describe("roster page", () => {
     expect(screen.queryByText("add-duty-form")).toBeNull();
     expect(screen.queryByText("remove-duty-form")).toBeNull();
     expect(screen.queryByText("copy-roster-form")).toBeNull();
+  });
+
+  it("marks the signed-in person's own duty, and names the month either way", async () => {
+    mocks.rpc.mockImplementation((name: string) => {
+      if (name === "roster_for_month") {
+        return Promise.resolve({
+          data: [{ ...rosterRow(), login_id: USER_ID, login_name: "Made Up Person" }],
+          error: null,
+        });
+      }
+      return Promise.resolve({ data: [], error: null });
+    });
+    mocks.from.mockImplementation(() => ({
+      select: () => ({
+        eq: () => Promise.resolve({ data: [{ role: "viewer" }], error: null }),
+      }),
+    }));
+    mocks.requireActiveLogin.mockResolvedValue({
+      user: { id: USER_ID },
+      supabase: { rpc: mocks.rpc, from: mocks.from },
+    });
+
+    render(await RosterPage({ searchParams: Promise.resolve({ year: "2026", month: "12" }) }));
+
+    expect(await screen.findByText("December 2026")).toBeTruthy();
+    expect(screen.getByText("You")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "November 2026" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "January 2027" })).toBeTruthy();
   });
 
   it("shows add, edit, remove and copy controls to an editor", async () => {

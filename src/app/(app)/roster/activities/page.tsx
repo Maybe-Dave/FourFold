@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { redirect } from "next/navigation";
 import { requireActiveLogin } from "@/lib/auth";
 import { AddActivityForm, EditActivityForm } from "../roster-forms";
@@ -16,21 +17,27 @@ export default async function ActivitiesPage() {
 
   return (
     <main>
-      <h1>Duties</h1>
-      <p>
-        <Link href="/roster">Back to the roster</Link>
+      <p className="mt-0 mb-3">
+        <Link href="/roster" className="flex items-center gap-1 text-muted">
+          <Icon name="back" className="size-4" />
+          Roster
+        </Link>
       </p>
-      <p>
-        These are the duties you can assign on the roster. Turning one off keeps
-        past rosters but hides it from new assignments.
+      <h1>Duties</h1>
+      <p className="text-muted">
+        These are the duties you can give out on the roster. Turning one off
+        keeps past rosters but hides it from new ones.
       </p>
 
       {activities.length === 0 ? (
-        <p>No duties yet.</p>
+        <p className="text-muted">No duties yet.</p>
       ) : (
-        <ul>
+        <ul className="m-0 grid list-none gap-4 p-0 computer:grid-cols-2">
           {activities.map((activity) => (
-            <li key={activity.id}>
+            <li
+              key={activity.id}
+              className="rounded-xl border border-line p-4"
+            >
               <EditActivityForm
                 id={activity.id}
                 name={activity.name}
@@ -42,10 +49,10 @@ export default async function ActivitiesPage() {
         </ul>
       )}
 
-      <section>
-        <h2>Add a duty</h2>
+      <details className="mt-8 rounded-xl border border-line p-4">
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium">Add a duty</summary>
         <AddActivityForm />
-      </section>
+      </details>
     </main>
   );
 }

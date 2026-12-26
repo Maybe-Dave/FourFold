@@ -182,7 +182,11 @@ export function RemoveRosterEntryForm({ entryId }: { entryId: string }) {
       {(pending) => (
         <>
           <input type="hidden" name="entry_id" value={entryId} />
-          <button type="submit" disabled={pending}>
+          <button
+            type="submit"
+            disabled={pending}
+            className="border-red bg-transparent text-red"
+          >
             {pending ? "Removing..." : "Remove duty"}
           </button>
         </>

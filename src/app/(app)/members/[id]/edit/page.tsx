@@ -93,7 +93,7 @@ export default async function EditMemberPage({
           </div>
         ))}
         <details className="rounded-xl border border-line p-4">
-          <summary className="cursor-pointer font-medium">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">
             Add a title
           </summary>
           <TitleForm
@@ -120,7 +120,7 @@ export default async function EditMemberPage({
           </div>
         ))}
         <details className="rounded-xl border border-line p-4">
-          <summary className="cursor-pointer font-medium">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">
             Add a special date
           </summary>
           <SpecialDateForm memberId={member.id} specialDate={null} />

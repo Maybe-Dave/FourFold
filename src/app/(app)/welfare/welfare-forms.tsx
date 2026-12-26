@@ -75,8 +75,12 @@ export function TakeFollowUpForm({
         <>
           <input type="hidden" name="list_id" value={listId} />
           <input type="hidden" name="member_id" value={memberId} />
-          <button type="submit" disabled={pending}>
-            {pending ? "Taking..." : "Take this name"}
+          <button
+            type="submit"
+            disabled={pending}
+            className="w-full tablet:w-auto"
+          >
+            {pending ? "Taking..." : "I will call"}
           </button>
         </>
       )}
@@ -104,8 +108,12 @@ export function ReleaseFollowUpForm({
           <input type="hidden" name="follow_up_id" value={followUpId} />
           <input type="hidden" name="member_id" value={memberId} />
           <input type="hidden" name="revision" value={revision} />
-          <button type="submit" disabled={pending}>
-            {pending ? "Putting back..." : "Put name back"}
+          <button
+            type="submit"
+            disabled={pending}
+            className="border-control bg-transparent text-ink"
+          >
+            {pending ? "Putting back..." : "Put the name back"}
           </button>
         </>
       )}
@@ -148,6 +156,58 @@ export function FollowUpResultForm({
           <button type="submit" disabled={pending}>
             {pending ? "Saving..." : "Save result"}
           </button>
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+const RESULTS = [
+  ["reached", "Reached"],
+  ["no_answer", "No answer"],
+  ["travelling", "Travelling"],
+  ["sick", "Sick"],
+  ["needs_visit", "Needs a visit"],
+  ["moved_away", "Moved away"],
+] as const;
+
+export function ResultButtons({
+  followUpId,
+  memberId,
+  revision,
+  currentResult,
+}: {
+  followUpId: string;
+  memberId: string;
+  revision: number;
+  currentResult: string | null;
+}) {
+  return (
+    <ActionForm action={recordFollowUpResultAction}>
+      {(pending) => (
+        <>
+          <input type="hidden" name="follow_up_id" value={followUpId} />
+          <input type="hidden" name="member_id" value={memberId} />
+          <input type="hidden" name="revision" value={revision} />
+          <p className="m-0 w-full text-sm text-muted">What happened?</p>
+          <div className="grid w-full grid-cols-2 gap-2 computer:grid-cols-3">
+            {RESULTS.map(([value, label]) => (
+              <button
+                key={value}
+                type="submit"
+                name="result"
+                value={value}
+                disabled={pending}
+                className={`m-0! w-full px-2! text-sm! ${
+                  currentResult === value
+                    ? "border-blue bg-blue text-on-blue"
+                    : "border-control bg-transparent text-ink"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </>
       )}
     </ActionForm>

@@ -142,8 +142,12 @@ export function CancelEventForm({ eventId }: { eventId: string }) {
       {(pending) => (
         <>
           <input type="hidden" name="event_id" value={eventId} />
-          <button type="submit" disabled={pending}>
-            {pending ? "Cancelling..." : "Cancel event"}
+          <button
+            type="submit"
+            disabled={pending}
+            className="border-red bg-transparent text-red"
+          >
+            {pending ? "Calling off..." : "Call it off"}
           </button>
         </>
       )}

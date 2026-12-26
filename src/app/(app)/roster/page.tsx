@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { redirect } from "next/navigation";
 import { requireActiveLogin } from "@/lib/auth";
 import type { Enums } from "@/lib/supabase/database.types";
@@ -172,30 +173,47 @@ export default async function RosterPage({
 
   return (
     <main>
-      <h1>Roster</h1>
-      <p>
-        {MONTH_NAMES[month - 1]} {year}
-      </p>
-      <nav>
-        <Link href={`/roster?year=${previousYear}&month=${previousMonth}`}>
-          ← {MONTH_NAMES[previousMonth - 1]} {previousYear}
-        </Link>{" "}
-        <Link href={`/roster?year=${nextYear}&month=${nextMonth}`}>
-          {MONTH_NAMES[nextMonth - 1]} {nextYear} →
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0!">Roster</h1>
+        {canEdit ? (
+          <Link href="/roster/activities" className="text-sm">
+            Manage duties
+          </Link>
+        ) : null}
+      </div>
+
+      <nav
+        aria-label="Month"
+        className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-line p-1"
+      >
+        <Link
+          href={`/roster?year=${previousYear}&month=${previousMonth}`}
+          aria-label={`${MONTH_NAMES[previousMonth - 1]} ${previousYear}`}
+          className="flex size-11 items-center justify-center rounded-lg text-ink no-underline"
+        >
+          <Icon name="back" className="size-5" />
+        </Link>
+        <span className="font-medium">
+          {MONTH_NAMES[month - 1]} {year}
+        </span>
+        <Link
+          href={`/roster?year=${nextYear}&month=${nextMonth}`}
+          aria-label={`${MONTH_NAMES[nextMonth - 1]} ${nextYear}`}
+          className="flex size-11 items-center justify-center rounded-lg text-ink no-underline"
+        >
+          <Icon name="next" className="size-5" />
         </Link>
       </nav>
-      {canEdit ? (
-        <p>
-          <Link href="/roster/activities">Manage duties</Link>
-        </p>
-      ) : null}
 
       {canEdit ? (
-        <section>
-          <h2>Copy last month</h2>
-          <p>
-            Fill {MONTH_NAMES[month - 1]} from {MONTH_NAMES[previousMonth - 1]}{" "}
-            {previousYear}, matching each week to the same weekday.
+        <details className="mt-4 rounded-xl border border-line p-4">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+            Copy last month
+          </summary>
+          <p className="text-sm text-muted">
+            Fills {MONTH_NAMES[month - 1]} from{" "}
+            {MONTH_NAMES[previousMonth - 1]} {previousYear}, matching each week
+            to the same weekday. Duties already here are kept.
           </p>
           <CopyRosterForm
             sourceYear={previousYear}
@@ -204,29 +222,47 @@ export default async function RosterPage({
             targetMonth={month}
             label={`Copy from ${MONTH_NAMES[previousMonth - 1]} ${previousYear}`}
           />
-        </section>
+        </details>
       ) : null}
 
       {groups.length === 0 ? (
-        <p>No services this month. Add a service on the Attendance page first.</p>
+        <p className="mt-6 text-muted">
+          No services this month. Add a service on the Attendance page first.
+        </p>
       ) : (
-        <ul>
+        <ul className="m-0 mt-6 grid list-none gap-4 p-0 computer:grid-cols-2">
           {groups.map((group) => (
-            <li key={group.serviceId}>
-              <h2>
-                {group.name} — {KIND_LABELS[group.kind]}
+            <li
+              key={group.serviceId}
+              className="rounded-xl border border-line p-4"
+            >
+              <h2 className="mt-0! mb-0! text-base!">
+                {formatServiceDate(group.serviceDate)}
               </h2>
-              <p>{formatServiceDate(group.serviceDate)}</p>
+              <p className="mt-0.5 mb-3 text-sm text-muted">
+                {group.name} · {KIND_LABELS[group.kind]}
+              </p>
               {group.duties.length === 0 ? (
-                <p>No duties yet.</p>
+                <p className="text-muted">No duties yet.</p>
               ) : (
-                <ul>
+                <ul className="m-0 list-none p-0">
                   {group.duties.map((duty) => (
-                    <li key={duty.entryId}>
-                      <strong>{duty.activityName}</strong> — {duty.loginName}
-                      {duty.note ? ` (${duty.note})` : ""}
+                    <li key={duty.entryId} className="border-t border-line py-2">
+                      <span className="font-medium">{duty.activityName}</span>
+                      <span className="block text-sm text-muted">
+                        {duty.loginName}
+                        {duty.loginId === user.id ? (
+                          <span className="ml-2 rounded bg-blue-tint px-1.5 py-0.5 text-xs text-blue">
+                            You
+                          </span>
+                        ) : null}
+                        {duty.note ? ` · ${duty.note}` : ""}
+                      </span>
                       {canEdit ? (
-                        <>
+                        <details className="mt-1">
+                          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted">
+                            Change or remove
+                          </summary>
                           <EditRosterEntryForm
                             entryId={duty.entryId}
                             activityId={duty.activityId}
@@ -236,18 +272,23 @@ export default async function RosterPage({
                             people={people}
                           />
                           <RemoveRosterEntryForm entryId={duty.entryId} />
-                        </>
+                        </details>
                       ) : null}
                     </li>
                   ))}
                 </ul>
               )}
               {canEdit ? (
-                <AddRosterEntryForm
-                  serviceId={group.serviceId}
-                  activities={activities}
-                  people={people}
-                />
+                <details className="mt-2 border-t border-line">
+                  <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+                    Add a duty
+                  </summary>
+                  <AddRosterEntryForm
+                    serviceId={group.serviceId}
+                    activities={activities}
+                    people={people}
+                  />
+                </details>
               ) : null}
             </li>
           ))}

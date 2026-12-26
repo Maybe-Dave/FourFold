@@ -43,8 +43,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("./welfare-forms", () => ({
   FollowUpNoteForm: () => <p>Private note form</p>,
   FollowUpResultForm: () => <p>Result form</p>,
+  ResultButtons: () => <p>Result buttons</p>,
   ReleaseFollowUpForm: () => <p>Release form</p>,
-  TakeFollowUpForm: () => <button type="button">Take this name</button>,
+  TakeFollowUpForm: () => <button type="button">I will call</button>,
 }));
 
 const USER_ID = "9a7f3805-a54b-4730-9da2-bd90e8a13390";
@@ -102,6 +103,9 @@ describe("welfare pages", () => {
           {
             member_id: MEMBER_ID,
             full_name: "Made-up Youth Member",
+            unit_name: "Youth",
+            phone: "+2348031234567",
+            phone_owner: "self",
             category: "urgent",
             suggestion_rank: 1,
             open_follow_up_id: null,
@@ -126,6 +130,93 @@ describe("welfare pages", () => {
     });
   });
 
+  it("puts the names this worker took at the top, with a way to call", async () => {
+    configureLogin((name) => {
+      if (name === "welfare_units") {
+        return [{ unit_id: UNIT_ID, unit_name: "Youth", service_group: "adults" }];
+      }
+      if (name === "welfare_latest_list") {
+        return [{ list_id: LIST_ID, service_date: "2026-12-20", reopened_date: null }];
+      }
+      if (name === "welfare_open_follow_ups") {
+        return [
+          {
+            follow_up_id: "9a7f3805-a54b-4730-9da2-bd90e8a13394",
+            member_id: MEMBER_ID,
+            full_name: "Taken By Me",
+            unit_id: UNIT_ID,
+            unit_name: "Youth",
+            phone: "+2348031234567",
+            phone_owner: "self",
+            source_list_id: LIST_ID,
+            source_service_date: "2026-12-20",
+            taken_by: USER_ID,
+            taken_by_name: "Made Up Person",
+            taken_at: "2026-12-21T09:00:00Z",
+            revision: 2,
+          },
+        ];
+      }
+      return [];
+    }, [{ role: "welfare" }]);
+
+    render(await WelfarePage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText("Your calls (1)")).toBeTruthy();
+    expect(screen.getByText("Taken By Me")).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Call Taken By Me on 0803 123 4567" })
+        .getAttribute("href")
+    ).toBe("tel:+2348031234567");
+    expect(screen.getByText("Result buttons")).toBeTruthy();
+  });
+
+  it("gives each suggested person a reason and a way to call", async () => {
+    configureLogin((name) => {
+      if (name === "welfare_units") {
+        return [{ unit_id: UNIT_ID, unit_name: "Youth", service_group: "adults" }];
+      }
+      if (name === "welfare_latest_list") {
+        return [{ list_id: LIST_ID, service_date: "2026-12-20", reopened_date: null }];
+      }
+      if (name === "welfare_list_absentees") {
+        return [
+          {
+            member_id: MEMBER_ID,
+            full_name: "Suggested Person",
+            unit_name: "Youth",
+            phone: "+2348031234567",
+            phone_owner: "parent",
+            category: "urgent",
+            missed_in_a_row: 3,
+            attended_before: 7,
+            sundays_before: 8,
+            suggestion_rank: 1,
+            result: null,
+            open_follow_up_id: null,
+            open_taken_by_name: null,
+          },
+        ];
+      }
+      return [];
+    }, [{ role: "welfare" }]);
+
+    render(await WelfarePage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getAllByText("Urgent").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(
+        "Youth · Missed 3 in a row. Came 7 of the 8 Sundays before that."
+      ).length
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("link", {
+        name: "Call Suggested Person on 0803 123 4567, a parent or guardian's phone",
+      }).length
+    ).toBeGreaterThan(0);
+  });
+
   it("lets a welfare worker take an absentee who has no suggestion", async () => {
     configureLogin((name) => {
       if (name === "welfare_units") {
@@ -145,6 +236,9 @@ describe("welfare pages", () => {
           {
             member_id: MEMBER_ID,
             full_name: "Unsuggested Absentee",
+            unit_name: "Youth",
+            phone: "+2348031234567",
+            phone_owner: "self",
             category: "check_in",
             suggestion_rank: null,
             result: null,
@@ -162,7 +256,7 @@ describe("welfare pages", () => {
     // that can offer a Take affordance is the full "Everyone absent" list.
     expect(await screen.findByText("Unsuggested Absentee")).toBeTruthy();
     expect(
-      screen.getAllByRole("button", { name: "Take this name" }).length
+      screen.getAllByRole("button", { name: "I will call" }).length
     ).toBe(1);
   });
 

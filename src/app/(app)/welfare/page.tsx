@@ -2,7 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireActiveLogin } from "@/lib/auth";
 import type { Enums } from "@/lib/supabase/database.types";
-import { TakeFollowUpForm } from "./welfare-forms";
+import { CallLink } from "@/components/call-link";
+import { formatDay, lagosToday } from "@/lib/dates";
+import {
+  ReleaseFollowUpForm,
+  ResultButtons,
+  TakeFollowUpForm,
+} from "./welfare-forms";
 
 export const instant = false;
 
@@ -20,6 +26,14 @@ const CATEGORY_LABELS: Record<Enums<"absence_category">, string> = {
   long_absent: "Long absent",
 };
 
+const CATEGORY_STYLES: Record<Enums<"absence_category">, string> = {
+  urgent: "bg-red-tint text-red",
+  new: "bg-violet/10 text-violet",
+  check_in: "bg-blue-tint text-blue",
+  slipping: "bg-gold/15 text-ink",
+  long_absent: "bg-control text-muted",
+};
+
 const RESULT_LABELS: Record<Enums<"follow_up_result">, string> = {
   reached: "Reached",
   no_answer: "No answer",
@@ -28,13 +42,6 @@ const RESULT_LABELS: Record<Enums<"follow_up_result">, string> = {
   needs_visit: "Needs a visit",
   moved_away: "Moved away",
 };
-
-function formatLagosDate(value: string): string {
-  return new Intl.DateTimeFormat("en-NG", {
-    dateStyle: "long",
-    timeZone: "Africa/Lagos",
-  }).format(new Date(`${value}T12:00:00Z`));
-}
 
 type Absentee = {
   member_id: string;
@@ -54,15 +61,6 @@ type Absentee = {
   result_contacted_at: string | null;
   result_recorded_by_name: string | null;
 };
-
-function phoneLabel(person: {
-  phone: string;
-  phone_owner: Enums<"phone_owner_type">;
-}): string {
-  return person.phone_owner === "parent"
-    ? `${person.phone} (parent's phone)`
-    : person.phone;
-}
 
 function reasonText(person: Absentee): string {
   const missed = person.missed_in_a_row ?? 0;
@@ -95,6 +93,7 @@ export default async function WelfarePage({
 
   const roleSet = new Set(roleRows.map(({ role }) => role));
   const canTake = roleSet.has("welfare") || roleSet.has("super_admin");
+  const today = lagosToday();
 
   const allowedUnitIds = new Set(units.map((unit) => unit.unit_id));
   const selectedUnit =
@@ -140,212 +139,341 @@ export default async function WelfarePage({
     })
   );
 
+  const mine = sections.flatMap(({ group, open }) =>
+    open
+      .filter((entry) => entry.taken_by === user.id)
+      .map((entry) => ({ ...entry, group }))
+  );
+
   return (
     <main>
-      <h1>Welfare follow-up</h1>
+      <h1 className="m-0!">Follow-up</h1>
+      <p className="mt-1 text-muted">
+        The names come from the last approved Sunday list.
+        {canTake ? " Take a name, call, then say what happened." : ""}
+      </p>
 
-      <form method="get">
-        <label>
-          Unit
-          <select name="unit" defaultValue={selectedUnit ?? ""}>
-            <option value="">All my units</option>
-            {units.map((unit) => (
-              <option key={unit.unit_id} value={unit.unit_id}>
-                {unit.unit_name}
-              </option>
+      {units.length > 1 ? (
+        <form
+          method="get"
+          className="flex! max-w-none! flex-wrap items-end gap-3"
+        >
+          <label className="m-0! w-auto!">
+            Unit
+            <select name="unit" defaultValue={selectedUnit ?? ""}>
+              <option value="">All my units</option>
+              {units.map((unit) => (
+                <option key={unit.unit_id} value={unit.unit_id}>
+                  {unit.unit_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="border-control! bg-transparent! text-ink!">
+            Show
+          </button>
+        </form>
+      ) : null}
+
+      {mine.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="text-base!">
+            Your calls ({mine.length})
+          </h2>
+          <ul className="m-0 grid list-none gap-4 p-0 computer:grid-cols-2">
+            {mine.map((entry) => (
+              <li
+                key={entry.follow_up_id}
+                className="rounded-xl border border-line p-4"
+              >
+                <Link
+                  href={`/welfare/people/${entry.member_id}`}
+                  className="font-medium text-ink"
+                >
+                  {entry.full_name}
+                </Link>
+                <p className="mt-0.5 mb-3 text-sm text-muted">
+                  {entry.unit_name} · {GROUP_LABELS[entry.group]}
+                  {entry.source_service_date
+                    ? ` · list of ${formatDay(entry.source_service_date, { today })}`
+                    : ""}
+                  {entry.phone_owner === "parent"
+                    ? " · a parent's phone"
+                    : ""}
+                </p>
+                <CallLink
+                  phone={entry.phone}
+                  name={entry.full_name}
+                  parent={entry.phone_owner === "parent"}
+                  big
+                  className="w-full"
+                />
+                <div className="mt-3">
+                  <ResultButtons
+                    followUpId={entry.follow_up_id}
+                    memberId={entry.member_id}
+                    revision={entry.revision}
+                    currentResult={null}
+                  />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-4">
+                  <Link
+                    href={`/welfare/people/${entry.member_id}`}
+                    className="text-sm"
+                  >
+                    Notes and history
+                  </Link>
+                  <span className="[&_form]:m-0! [&_form]:w-auto!">
+                    <ReleaseFollowUpForm
+                      followUpId={entry.follow_up_id}
+                      memberId={entry.member_id}
+                      revision={entry.revision}
+                      canRelease
+                    />
+                  </span>
+                </div>
+              </li>
             ))}
-          </select>
-        </label>
-        <button type="submit">Filter</button>
-      </form>
+          </ul>
+        </section>
+      ) : null}
 
       {sections.map(({ group, list, absentees, open }) => {
         const suggested = absentees
           .filter((person) => person.suggestion_rank !== null)
-          .sort(
-            (a, b) => (a.suggestion_rank ?? 0) - (b.suggestion_rank ?? 0)
-          );
+          .sort((a, b) => (a.suggestion_rank ?? 0) - (b.suggestion_rank ?? 0));
         const contacted = absentees.filter((person) => person.result !== null);
         const longAbsent = absentees.filter(
           (person) => person.category === "long_absent"
         );
-        const takenByMe = open.filter((entry) => entry.taken_by === user.id);
-        const takenByOthers = open.filter(
-          (entry) => entry.taken_by !== user.id
-        );
+        const takenByOthers = open.filter((entry) => entry.taken_by !== user.id);
 
         return (
-          <section key={group}>
-            <h2>{GROUP_LABELS[group]}</h2>
+          <section key={group} className="mt-10">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line pb-2">
+              <h2 className="m-0! text-base!">{GROUP_LABELS[group]}</h2>
+              <span className="text-sm text-muted">
+                {list
+                  ? `List of ${formatDay(list.service_date, { today })}`
+                  : "No approved Sunday list yet"}
+              </span>
+            </div>
+
+            {list?.reopened_date ? (
+              <p className="mt-3 rounded-lg bg-gold/15 p-3 text-sm">
+                The list for {formatDay(list.reopened_date, { today })} was
+                reopened and is waiting for approval.
+              </p>
+            ) : null}
+
             {list ? (
               <>
-                <p>Last approved list: {formatLagosDate(list.service_date)}</p>
-                {list.reopened_date ? (
-                  <p>
-                    The list for {formatLagosDate(list.reopened_date)} was
-                    reopened and is waiting for approval.
-                  </p>
-                ) : null}
-
-                <h3>Suggested</h3>
                 {suggested.length > 0 ? (
-                  <ol>
+                  <ul className="m-0 mt-4 grid list-none gap-3 p-0 computer:grid-cols-2">
                     {suggested.map((person) => (
-                      <li key={person.member_id}>
-                        <Link href={`/welfare/people/${person.member_id}`}>
-                          {person.full_name}
-                        </Link>{" "}
-                        — {CATEGORY_LABELS[person.category ?? "urgent"]} —{" "}
-                        {phoneLabel(person)}
-                        <br />
-                        {reasonText(person)}
-                        {person.open_follow_up_id ? (
-                          <span>
-                            {" "}
-                            Taken by{" "}
-                            {person.open_taken_by_name ??
-                              "another welfare worker"}
-                            .
-                          </span>
-                        ) : canTake && list ? (
-                          <TakeFollowUpForm
-                            listId={list.list_id}
-                            memberId={person.member_id}
+                      <li
+                        key={person.member_id}
+                        className="rounded-xl border border-line p-4"
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <Link
+                            href={`/welfare/people/${person.member_id}`}
+                            className="font-medium text-ink"
+                          >
+                            {person.full_name}
+                          </Link>
+                          {person.category ? (
+                            <span
+                              className={`rounded px-2 py-0.5 text-xs ${
+                                CATEGORY_STYLES[person.category]
+                              }`}
+                            >
+                              {CATEGORY_LABELS[person.category]}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 mb-3 text-sm text-muted">
+                          {person.unit_name} · {reasonText(person)}
+                        </p>
+                        <div className="flex flex-col items-stretch gap-3 tablet:flex-row tablet:items-center">
+                          <CallLink
+                            phone={person.phone}
+                            name={person.full_name}
+                            parent={person.phone_owner === "parent"}
                           />
-                        ) : null}
+                          {person.open_follow_up_id ? (
+                            <span className="text-sm text-muted">
+                              {person.open_taken_by_name ?? "Someone"} is calling
+                            </span>
+                          ) : canTake ? (
+                            <TakeFollowUpForm
+                              listId={list.list_id}
+                              memberId={person.member_id}
+                            />
+                          ) : null}
+                        </div>
                       </li>
                     ))}
-                  </ol>
+                  </ul>
                 ) : (
-                  <p>No suggestions for this list.</p>
+                  <p className="text-muted">
+                    Nobody to suggest from this list.
+                  </p>
                 )}
 
-                <h3>Contacted from this list</h3>
-                {contacted.length > 0 ? (
-                  <ul>
-                    {contacted.map((person) => (
-                      <li key={person.member_id}>
-                        <Link href={`/welfare/people/${person.member_id}`}>
-                          {person.full_name}
-                        </Link>{" "}
-                        — {RESULT_LABELS[person.result ?? "reached"]}
-                        {person.result_contacted_at
-                          ? ` on ${formatLagosDate(
-                              person.result_contacted_at.slice(0, 10)
+                <Collapsible
+                  title="Everyone absent"
+                  count={absentees.length}
+                  empty="Nobody was absent on this list."
+                >
+                  {absentees.map((person) => (
+                    <PersonLine
+                      key={person.member_id}
+                      memberId={person.member_id}
+                      name={person.full_name}
+                      note={`${person.unit_name}${
+                        person.category
+                          ? ` · ${CATEGORY_LABELS[person.category]}`
+                          : ""
+                      }`}
+                    >
+                      {person.open_follow_up_id ? (
+                        <span className="text-sm text-muted">
+                          {person.open_taken_by_name ?? "Someone"} is calling
+                        </span>
+                      ) : canTake ? (
+                        <TakeFollowUpForm
+                          listId={list.list_id}
+                          memberId={person.member_id}
+                        />
+                      ) : null}
+                    </PersonLine>
+                  ))}
+                </Collapsible>
+
+                <Collapsible
+                  title="Away for a long time"
+                  count={longAbsent.length}
+                  empty="Nobody in this group."
+                >
+                  {longAbsent.map((person) => (
+                    <PersonLine
+                      key={person.member_id}
+                      memberId={person.member_id}
+                      name={person.full_name}
+                      note={person.unit_name}
+                    >
+                      {person.open_follow_up_id ? (
+                        <span className="text-sm text-muted">
+                          {person.open_taken_by_name ?? "Someone"} is calling
+                        </span>
+                      ) : canTake ? (
+                        <TakeFollowUpForm
+                          listId={list.list_id}
+                          memberId={person.member_id}
+                        />
+                      ) : null}
+                    </PersonLine>
+                  ))}
+                </Collapsible>
+
+                <Collapsible
+                  title="Already called"
+                  count={contacted.length}
+                  empty="Nobody has been called from this list yet."
+                >
+                  {contacted.map((person) => (
+                    <PersonLine
+                      key={person.member_id}
+                      memberId={person.member_id}
+                      name={person.full_name}
+                      note={`${RESULT_LABELS[person.result ?? "reached"]}${
+                        person.result_contacted_at
+                          ? ` on ${formatDay(
+                              person.result_contacted_at.slice(0, 10),
+                              { today }
                             )}`
-                          : ""}
-                        {person.result_recorded_by_name
-                          ? ` by ${person.result_recorded_by_name}`
-                          : ""}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>Nobody has been contacted from this list yet.</p>
-                )}
-
-                <h3>Everyone absent</h3>
-                {absentees.length > 0 ? (
-                  <ul>
-                    {absentees.map((person) => (
-                      <li key={person.member_id}>
-                        <Link href={`/welfare/people/${person.member_id}`}>
-                          {person.full_name}
-                        </Link>{" "}
-                        — {person.unit_name}
-                        {person.category
-                          ? ` — ${CATEGORY_LABELS[person.category]}`
-                          : ""}{" "}
-                        — {phoneLabel(person)}
-                        {person.open_follow_up_id ? (
-                          <span>
-                            {" "}
-                            Taken by{" "}
-                            {person.open_taken_by_name ??
-                              "another welfare worker"}
-                            .
-                          </span>
-                        ) : canTake && list ? (
-                          <TakeFollowUpForm
-                            listId={list.list_id}
-                            memberId={person.member_id}
-                          />
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>Nobody was absent on this list.</p>
-                )}
-
-                <h3>Long absent</h3>
-                {longAbsent.length > 0 ? (
-                  <ul>
-                    {longAbsent.map((person) => (
-                      <li key={person.member_id}>
-                        <Link href={`/welfare/people/${person.member_id}`}>
-                          {person.full_name}
-                        </Link>{" "}
-                        — {phoneLabel(person)}
-                        {person.open_follow_up_id ? (
-                          <span>
-                            {" "}
-                            Taken by{" "}
-                            {person.open_taken_by_name ??
-                              "another welfare worker"}
-                            .
-                          </span>
-                        ) : canTake && list ? (
-                          <TakeFollowUpForm
-                            listId={list.list_id}
-                            memberId={person.member_id}
-                          />
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>Nobody is long absent in this group.</p>
-                )}
+                          : ""
+                      }${
+                        person.result_recorded_by_name
+                          ? ` · ${person.result_recorded_by_name}`
+                          : ""
+                      }`}
+                    />
+                  ))}
+                </Collapsible>
               </>
-            ) : (
-              <p>No approved Sunday list yet.</p>
-            )}
+            ) : null}
 
-            <h3>Taken by me</h3>
-            {takenByMe.length > 0 ? (
-              <ul>
-                {takenByMe.map((entry) => (
-                  <li key={entry.follow_up_id}>
-                    <Link href={`/welfare/people/${entry.member_id}`}>
-                      {entry.full_name}
-                    </Link>{" "}
-                    — {entry.unit_name} — {phoneLabel(entry)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>You have no open follow-ups in this group.</p>
-            )}
-
-            <h3>Taken by others</h3>
-            {takenByOthers.length > 0 ? (
-              <ul>
-                {takenByOthers.map((entry) => (
-                  <li key={entry.follow_up_id}>
-                    <Link href={`/welfare/people/${entry.member_id}`}>
-                      {entry.full_name}
-                    </Link>{" "}
-                    — Taken by {entry.taken_by_name ?? "welfare worker"}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>No open follow-ups taken by others in this group.</p>
-            )}
+            <Collapsible
+              title="Taken by others"
+              count={takenByOthers.length}
+              empty="Nobody else is calling in this group."
+            >
+              {takenByOthers.map((entry) => (
+                <PersonLine
+                  key={entry.follow_up_id}
+                  memberId={entry.member_id}
+                  name={entry.full_name}
+                  note={`${entry.unit_name} · ${
+                    entry.taken_by_name ?? "A welfare worker"
+                  } is calling`}
+                />
+              ))}
+            </Collapsible>
           </section>
         );
       })}
     </main>
+  );
+}
+
+function Collapsible({
+  title,
+  count,
+  empty,
+  children,
+}: {
+  title: string;
+  count: number;
+  empty: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <details className="mt-3 border-t border-line">
+      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3">
+        {title}
+        <span className="text-sm text-muted">{count}</span>
+      </summary>
+      {count === 0 ? (
+        <p className="mb-3 text-muted">{empty}</p>
+      ) : (
+        <ul className="m-0 mb-3 list-none p-0">{children}</ul>
+      )}
+    </details>
+  );
+}
+
+function PersonLine({
+  memberId,
+  name,
+  note,
+  children,
+}: {
+  memberId: string;
+  name: string;
+  note: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-2">
+      <span>
+        <Link href={`/welfare/people/${memberId}`} className="text-ink">
+          {name}
+        </Link>
+        <span className="block text-sm text-muted">{note}</span>
+      </span>
+      {children}
+    </li>
   );
 }
