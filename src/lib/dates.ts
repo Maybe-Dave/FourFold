@@ -38,3 +38,21 @@ export function formatLagosDateTime(date: Date | string): string {
     hourCycle: "h12",
   }).format(instant);
 }
+
+// Shows a plain date such as 2026-12-27, which already is a Lagos date.
+// "Sun 27 Dec", or "Sunday 27 December" when long. Other years get the year.
+export function formatDay(
+  date: string,
+  { long = false, today }: { long?: boolean; today?: string } = {}
+): string {
+  const text = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    weekday: long ? "long" : "short",
+    day: "numeric",
+    month: long ? "long" : "short",
+  })
+    .format(new Date(`${date}T00:00:00Z`))
+    .replace(",", "");
+  const year = date.slice(0, 4);
+  return today && today.slice(0, 4) !== year ? `${text} ${year}` : text;
+}

@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { requireActiveLogin } from "@/lib/auth";
+import { formatDay, lagosToday } from "@/lib/dates";
 import { HeadcountForm } from "../../attendance-forms";
 import { hasServiceStarted } from "../../service-time";
 
@@ -92,47 +94,43 @@ export default async function OtherServicePage({
   const adults = counts?.adults ?? null;
   const teens = counts?.teens ?? null;
   const children = counts?.children ?? null;
-  const hasSavedCounts =
-    adults !== null || teens !== null || children !== null;
+  const total = (adults ?? 0) + (teens ?? 0) + (children ?? 0);
   return (
     <main>
-      <h1>{service.name}</h1>
-      <p>
-        {service.service_date}
-        {service.start_time
-          ? ` — ${service.start_time.slice(0, 5)} Lagos time`
-          : ""}
-        {" — "}{SERVICE_LABELS[service.kind]}
+      <Link
+        href="/attendance"
+        className="-mt-3 -ml-1 inline-flex min-h-11 items-center gap-1 text-muted no-underline"
+      >
+        <Icon name="back" className="size-5" />
+        Attendance
+      </Link>
+      <h1 className="mb-0">{service.name}</h1>
+      <p className="mt-0.5 text-muted">
+        {formatDay(service.service_date, { long: true, today: lagosToday() })}
+        {service.start_time ? `, ${service.start_time.slice(0, 5)}` : ""}
+        {" · "}
+        {SERVICE_LABELS[service.kind]}
       </p>
-      <p>
-        Status:{" "}
-        {!started
-          ? "Not started yet"
-          : hasSavedCounts
-            ? "Headcounts entered"
-            : "Not entered"}
-      </p>
-      <h2>What to record</h2>
       {!started ? (
-        <p>This service has not started yet.</p>
+        <p className="mt-6">
+          This service has not started yet. Come back once it starts to enter
+          the headcount.
+        </p>
       ) : canSave ? (
         <HeadcountForm
-          service={{
-            service_id: service.id,
-            adults,
-            teens,
-            children,
-          }}
+          service={{ service_id: service.id, adults, teens, children }}
         />
       ) : (
-        <p>
-          Adults: {adults ?? "Not entered"}; Teens: {teens ?? "Not entered"};
-          Children: {children ?? "Not entered"}
-        </p>
+        <>
+          <p className="mt-6 text-6xl font-bold tracking-tight">{total}</p>
+          <p>people in total</p>
+          <ul className="mt-4 max-w-md">
+            <li>Adults: {adults ?? "Not entered"}</li>
+            <li>Teens: {teens ?? "Not entered"}</li>
+            <li>Children: {children ?? "Not entered"}</li>
+          </ul>
+        </>
       )}
-      <p>
-        <Link href="/attendance">Back to Attendance</Link>
-      </p>
     </main>
   );
 }

@@ -184,6 +184,23 @@ describe("attendance offline API", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
+  it("accepts the address the request was sent to, but no other", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: { code: "saved", revision: 1, skipped_people: [], present_ids: [] },
+      error: null,
+    });
+    const send = async (origin: string) => {
+      const request = validPost();
+      request.headers.set("host", "localhost:3000");
+      request.headers.set("origin", origin);
+      return (await POST(request, routeParams())).status;
+    };
+
+    expect(await send("http://localhost:3000")).toBe(200);
+    expect(await send("http://localhost:4000")).toBe(403);
+    expect(await send("null")).toBe(403);
+  });
+
   it("rejects invalid content types and malformed IDs", async () => {
     const wrongType = new Request(
       "https://fourfold.example.com/api/attendance/lists/test/submissions",

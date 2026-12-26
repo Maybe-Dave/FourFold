@@ -45,7 +45,6 @@ vi.mock("./actions", () => ({
   reviewAttendanceListAction: vi.fn(),
   reopenAttendanceListAction: vi.fn(),
   saveHeadcountsAction: vi.fn(),
-  submitAttendanceListAction: vi.fn(),
 }));
 
 const USER_ID = "9a7f3805-a54b-4730-9da2-bd90e8a13390";
@@ -219,10 +218,12 @@ function configureLogin(data: TestData) {
 
 describe("attendance service pages", () => {
   beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-26T09:00:00Z"), toFake: ["Date"] });
     mocks.serviceOrders.length = 0;
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     cleanup();
   });
 
@@ -241,7 +242,7 @@ describe("attendance service pages", () => {
       "Community gathering",
     ]);
     expect(
-      screen.getByText("2026-12-25 — 18:30 Lagos time — Friday")
+      screen.getByText("Fri 25 Dec, 18:30 · Friday")
     ).toBeTruthy();
     expect(mocks.serviceOrders).toEqual([
       ["service_date", { ascending: false }],
@@ -253,17 +254,25 @@ describe("attendance service pages", () => {
     configureLogin(baseData());
     render(await AttendancePage({ searchParams: Promise.resolve({}) }));
 
-    expect(screen.queryByRole("heading", { name: "Add a service" })).toBeNull();
+    expect(screen.queryByText("Add a service")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add service" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    expect(screen.getByText(/Adults: 10; Teens: Not entered; Children: 6/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: /Teens — approved/ }).getAttribute("href")
+      screen.getByText("Adults 10 · Teens not entered · Children 6")
+    ).toBeTruthy();
+    const sunday = screen.getByRole("heading", { name: "Sunday worship" })
+      .parentElement!;
+    const [adults, teens, children] = within(sunday)
+      .getAllByRole("listitem")
+      .filter((item) => item !== sunday);
+    expect(
+      within(teens).getByRole("link", { name: /Teens.*Approved.*5 present/ })
+        .getAttribute("href")
     ).toBe(`/attendance/lists/${LIST_IDS.teens}`);
-    expect(screen.getByText("Adults — Not approved yet")).toBeTruthy();
-    expect(
-      screen.queryByRole("link", { name: "Adults — Not approved yet" })
-    ).toBeNull();
-    expect(screen.getByText("Children — Not approved yet")).toBeTruthy();
+    expect(adults.textContent).toBe("AdultsNot approved yet");
+    expect(within(adults).queryByRole("link")).toBeNull();
+    expect(children.textContent).toBe("ChildrenNot approved yet");
+    expect(within(children).queryByRole("link")).toBeNull();
   });
 
   it("shows a taker's open and confirmed assigned lists at the top", async () => {
@@ -316,9 +325,12 @@ describe("attendance service pages", () => {
 
     expect(screen.getByRole("heading", { name: "Friday gathering" })).toBeTruthy();
     expect(
-      screen.getByText("2000-01-02 — 18:30 Lagos time — Friday")
+      screen.getByText("Sunday 2 January 2000, 18:30 · Friday")
     ).toBeTruthy();
-    expect(screen.getByText(/Adults: 10; Teens: Not entered; Children: 6/)).toBeTruthy();
+    expect(
+      screen.getAllByRole("listitem").map(({ textContent }) => textContent)
+    ).toEqual(["Adults: 10", "Teens: Not entered", "Children: 6"]);
+    expect(screen.getByText("16")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.queryByLabelText(/^Adults/)).toBeNull();
   });

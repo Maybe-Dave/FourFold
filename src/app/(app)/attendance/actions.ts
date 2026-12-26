@@ -2,20 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { requireActiveLogin, requireEditorOrSuperAdmin } from "@/lib/auth";
-import type { Enums, Json } from "@/lib/supabase/database.types";
+import type { Enums } from "@/lib/supabase/database.types";
 
 export type AttendanceActionState = {
   status: "idle" | "error" | "success";
   message: string;
-  revision?: number;
-  presentIds?: string[];
-  skippedPeople?: Array<{
-    id: string;
-    name: string;
-    reason: "moved_group" | "first_visit_later";
-  }>;
-  uploadedLate?: boolean;
-  submissionToken?: string;
 };
 
 const ID_PATTERN =
@@ -37,11 +28,8 @@ function validTime(value: string): boolean {
   return hours <= 23 && minutes <= 59;
 }
 
-function failure(
-  message: string,
-  submissionToken?: string
-): AttendanceActionState {
-  return { status: "error", message, submissionToken };
+function failure(message: string): AttendanceActionState {
+  return { status: "error", message };
 }
 
 function databaseFailure(code: string): AttendanceActionState {
@@ -51,52 +39,6 @@ function databaseFailure(code: string): AttendanceActionState {
   if (code === "22023") return failure("Check the attendance details and try again.");
   if (code === "23514") return failure("This attendance entry cannot be changed in its current state.");
   return failure("Could not save attendance. Please try again.");
-}
-
-function resultObject(value: Json): Record<string, Json | undefined> | null {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return null;
-  }
-  return value;
-}
-
-function resultNumber(
-  value: Record<string, Json | undefined>,
-  key: string
-): number | undefined {
-  const candidate = value[key];
-  return typeof candidate === "number" ? candidate : undefined;
-}
-
-function resultIdArray(
-  value: Record<string, Json | undefined>,
-  key: string
-): string[] {
-  const candidate = value[key];
-  return Array.isArray(candidate) &&
-    candidate.every((entry): entry is string => typeof entry === "string")
-    ? candidate
-    : [];
-}
-
-function resultSkippedPeople(
-  value: Record<string, Json | undefined>
-): NonNullable<AttendanceActionState["skippedPeople"]> {
-  const candidate = value.skipped_people;
-  if (!Array.isArray(candidate)) return [];
-  return candidate.flatMap((entry) => {
-    if (
-      typeof entry !== "object" ||
-      entry === null ||
-      Array.isArray(entry) ||
-      typeof entry.id !== "string" ||
-      typeof entry.name !== "string" ||
-      (entry.reason !== "moved_group" && entry.reason !== "first_visit_later")
-    ) {
-      return [];
-    }
-    return [{ id: entry.id, name: entry.name, reason: entry.reason }];
-  });
 }
 
 export async function assignAttendanceTakerAction(
@@ -137,111 +79,6 @@ export async function confirmAttendanceListAction(
   revalidatePath(`/attendance/lists/${listId}`);
   revalidatePath("/attendance");
   return { status: "success", message: "Attendance list confirmed." };
-}
-
-export async function submitAttendanceListAction(
-  previousState: AttendanceActionState,
-  formData: FormData
-): Promise<AttendanceActionState> {
-  const failureWithSubmissionToken = (message: string) =>
-    failure(message, previousState.submissionToken);
-  const { supabase } = await requireActiveLogin();
-  const listId = field(formData, "list_id");
-  const submissionId = field(formData, "submission_id");
-  const expectedRevisionValue = field(formData, "expected_revision");
-  const memberIds = formData.getAll("member_ids");
-  const finishedAt = field(formData, "finished_at");
-  const expectedRevision =
-    expectedRevisionValue === "" ? null : Number(expectedRevisionValue);
-
-  if (
-    !ID_PATTERN.test(listId) ||
-    !ID_PATTERN.test(submissionId) ||
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(
-      finishedAt
-    ) ||
-    Number.isNaN(Date.parse(finishedAt)) ||
-    memberIds.length > 1000 ||
-    memberIds.some(
-      (memberId) => typeof memberId !== "string" || !ID_PATTERN.test(memberId)
-    ) ||
-    (expectedRevision !== null &&
-      (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0))
-  ) {
-    return failureWithSubmissionToken("Check the attendance details and try again.");
-  }
-
-  const { data, error } = await supabase.rpc("attendance_submit_list", {
-    p_list_id: listId,
-    p_submission_id: submissionId,
-    p_member_ids: memberIds.filter(
-      (memberId): memberId is string => typeof memberId === "string"
-    ),
-    p_finished_at: finishedAt,
-    p_expected_revision: expectedRevision,
-  });
-  if (error) {
-    return {
-      ...databaseFailure(error.code),
-      submissionToken: previousState.submissionToken,
-    };
-  }
-
-  const result = resultObject(data);
-  if (!result || typeof result.code !== "string") {
-    return failureWithSubmissionToken(
-      "Could not confirm the attendance response. Refresh and try again."
-    );
-  }
-  const code = result.code;
-  if (code === "newer_copy_exists") {
-    return failureWithSubmissionToken(
-      "A newer copy is already saved. Reload this list before continuing."
-    );
-  }
-  if (code === "changed_since_loaded") {
-    return failureWithSubmissionToken(
-      "This list changed since you loaded it. Reload before saving."
-    );
-  }
-  if (code === "deadline_passed") {
-    return failureWithSubmissionToken("The attendance deadline has passed.");
-  }
-  if (code === "not_started") {
-    return failureWithSubmissionToken("This Sunday service has not started yet.");
-  }
-  if (code === "already_approved") {
-    return failureWithSubmissionToken("This list has already been approved.");
-  }
-  if (code !== "saved" && code !== "already_saved") {
-    return failureWithSubmissionToken("Could not save attendance. Please try again.");
-  }
-
-  const revision = resultNumber(result, "revision");
-  const skippedPeople = resultSkippedPeople(result);
-  const presentIds = resultIdArray(result, "present_ids");
-  const uploadedLate = result.uploaded_late === true;
-  const message =
-    code === "already_saved"
-      ? "This copy was already saved."
-      : skippedPeople.length > 0
-        ? `Attendance saved. ${skippedPeople.length} selection(s) were skipped.`
-        : uploadedLate
-          ? "Attendance saved. It was uploaded late."
-          : "Attendance saved.";
-
-  revalidatePath(`/attendance/lists/${listId}`);
-  revalidatePath("/attendance");
-  revalidatePath("/attendance/totals");
-  return {
-    status: "success",
-    message,
-    revision,
-    presentIds,
-    skippedPeople,
-    uploadedLate,
-    submissionToken: submissionId,
-  };
 }
 
 export async function approveAttendanceListAction(

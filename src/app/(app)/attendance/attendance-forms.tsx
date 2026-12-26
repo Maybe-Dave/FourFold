@@ -14,7 +14,6 @@ import {
   createServiceAction,
   reviewAttendanceListAction,
   saveHeadcountsAction,
-  submitAttendanceListAction,
   type AttendanceActionState,
 } from "./actions";
 
@@ -54,9 +53,12 @@ export function AssignTakerForm({
     INITIAL_STATE
   );
   return (
-    <form onSubmit={(event) => submitWithoutReset(event, action)}>
+    <form
+      className="mt-1 mb-0 grid-cols-[1fr_auto] items-end gap-2"
+      onSubmit={(event) => submitWithoutReset(event, action)}
+    >
       <input type="hidden" name="list_id" value={listId} />
-      <label>
+      <label className="text-sm">
         Attendance taker
         <select name="taker_id" defaultValue={currentTakerId ?? ""} required>
           <option value="" disabled>
@@ -70,9 +72,11 @@ export function AssignTakerForm({
         </select>
       </label>
       <button type="submit" disabled={pending}>
-        {pending ? "Assigning..." : "Assign taker"}
+        {pending ? "Assigning..." : "Assign"}
       </button>
-      <ActionMessage state={state} />
+      <div className="col-span-2 empty:hidden">
+        <ActionMessage state={state} />
+      </div>
     </form>
   );
 }
@@ -83,127 +87,16 @@ export function ConfirmListForm({ listId }: { listId: string }) {
     INITIAL_STATE
   );
   return (
-    <form onSubmit={(event) => submitWithoutReset(event, action)}>
-      <input type="hidden" name="list_id" value={listId} />
-      <button type="submit" disabled={pending}>
-        {pending ? "Confirming..." : "Confirm list"}
-      </button>
-      <ActionMessage state={state} />
-    </form>
-  );
-}
-
-export type AttendancePerson = {
-  member_id: string;
-  full_name: string;
-  unit_id: string;
-  unit_name: string;
-  member_status: Enums<"member_status">;
-  present: boolean;
-};
-
-export function AttendanceSubmissionForm({
-  listId,
-  revision,
-  people,
-  canEdit,
-}: {
-  listId: string;
-  revision: number;
-  people: AttendancePerson[];
-  canEdit: boolean;
-}) {
-  const [state, action, pending] = useActionState(
-    submitAttendanceListAction,
-    INITIAL_STATE
-  );
-  const [initialSubmissionId] = useState(() => crypto.randomUUID());
-  const [submissionOverride, setSubmissionOverride] = useState<{
-    revision: number;
-    id: string;
-  } | null>(null);
-  const successfulRevision =
-    state.status === "success" ? state.revision : undefined;
-  const activeRevision = Math.max(revision, successfulRevision ?? revision);
-  const savedPresentIds =
-    state.status === "success" &&
-    state.revision !== undefined &&
-    state.revision >= revision &&
-    state.presentIds
-      ? state.presentIds
-      : people.filter((person) => person.present).map((person) => person.member_id);
-  const [draft, setDraft] = useState(() => ({
-    revision,
-    presentIds: new Set(
-      people.filter((person) => person.present).map((person) => person.member_id)
-    ),
-  }));
-  const presentIds =
-    draft.revision === activeRevision
-      ? draft.presentIds
-      : new Set(savedPresentIds);
-  const submissionId =
-    submissionOverride && submissionOverride.revision >= activeRevision
-      ? submissionOverride.id
-      : state.submissionToken ?? initialSubmissionId;
-
-  return (
     <form
-      onSubmit={(event) =>
-        submitWithoutReset(event, action, (formData) => {
-          formData.set("finished_at", new Date().toISOString());
-        })
-      }
+      className="mt-3 rounded-lg bg-surface p-4"
+      onSubmit={(event) => submitWithoutReset(event, action)}
     >
       <input type="hidden" name="list_id" value={listId} />
-      <input type="hidden" name="submission_id" value={submissionId} />
-      <input
-        type="hidden"
-        name="expected_revision"
-        value={canEdit ? activeRevision : ""}
-      />
-      <p>{presentIds.size} people marked present</p>
-      <ul>
-        {people.map((person) => (
-          <li key={person.member_id}>
-            <label>
-              <input
-                type="checkbox"
-                name="member_ids"
-                value={person.member_id}
-                checked={presentIds.has(person.member_id)}
-                onChange={(event) => {
-                  const next = new Set(presentIds);
-                  if (event.target.checked) next.add(person.member_id);
-                  else next.delete(person.member_id);
-                  setDraft({ revision: activeRevision, presentIds: next });
-                  setSubmissionOverride({
-                    revision: activeRevision,
-                    id: crypto.randomUUID(),
-                  });
-                }}
-              />
-              {person.full_name} — {person.unit_name} — {person.member_status}
-            </label>
-          </li>
-        ))}
-      </ul>
+      <p className="my-0">You are asked to take this list.</p>
       <button type="submit" disabled={pending}>
-        {pending ? "Saving..." : "Save"}
+        {pending ? "Confirming..." : "I will take it"}
       </button>
       <ActionMessage state={state} />
-      {state.status === "success" && state.skippedPeople?.length ? (
-        <ul aria-label="Skipped attendance entries">
-          {state.skippedPeople.map((person) => (
-            <li key={person.id}>
-              {person.name} —{" "}
-              {person.reason === "moved_group"
-                ? "moved to another group"
-                : "first visit is later than this Sunday"}
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </form>
   );
 }
@@ -222,7 +115,10 @@ export function AttendanceListReviewForms({
     INITIAL_STATE
   );
   return (
-    <form onSubmit={(event) => submitWithoutReset(event, action)}>
+    <form
+      className="my-0"
+      onSubmit={(event) => submitWithoutReset(event, action)}
+    >
       <input type="hidden" name="list_id" value={listId} />
       <input type="hidden" name="expected_revision" value={revision} />
       <input
@@ -236,7 +132,11 @@ export function AttendanceListReviewForms({
         </button>
       ) : null}
       {status === "approved" ? (
-        <button type="submit" disabled={pending}>
+        <button
+          type="submit"
+          disabled={pending}
+          className="border-control bg-transparent text-ink"
+        >
           {pending ? "Reopening..." : "Reopen list"}
         </button>
       ) : null}
@@ -272,7 +172,6 @@ export function CreateServiceForm() {
         });
       }}
     >
-      <h2>Add a service</h2>
       <label>
         Type
         <select
@@ -329,6 +228,12 @@ export function CreateServiceForm() {
   );
 }
 
+const HEADCOUNTS = [
+  ["adults", "Adults"],
+  ["teens", "Teens"],
+  ["children", "Children"],
+] as const;
+
 export function HeadcountForm({
   service,
 }: {
@@ -343,45 +248,51 @@ export function HeadcountForm({
     saveHeadcountsAction,
     INITIAL_STATE
   );
+  const [counts, setCounts] = useState({
+    adults: service.adults?.toString() ?? "",
+    teens: service.teens?.toString() ?? "",
+    children: service.children?.toString() ?? "",
+  });
+  const total = Object.values(counts).reduce(
+    (sum, count) => sum + Number(count),
+    0
+  );
+
   return (
-    <form onSubmit={(event) => submitWithoutReset(event, action)}>
+    <form
+      className="max-w-xl gap-5"
+      onSubmit={(event) => submitWithoutReset(event, action)}
+    >
       <input type="hidden" name="service_id" value={service.service_id} />
-      <label>
-        Adults
-        {service.adults === null ? <span> Not entered</span> : null}
-        <input
-          name="adults"
-          type="number"
-          min="0"
-          step="1"
-          defaultValue={service.adults ?? ""}
-          required
-        />
-      </label>
-      <label>
-        Teens
-        {service.teens === null ? <span> Not entered</span> : null}
-        <input
-          name="teens"
-          type="number"
-          min="0"
-          step="1"
-          defaultValue={service.teens ?? ""}
-          required
-        />
-      </label>
-      <label>
-        Children
-        {service.children === null ? <span> Not entered</span> : null}
-        <input
-          name="children"
-          type="number"
-          min="0"
-          step="1"
-          defaultValue={service.children ?? ""}
-          required
-        />
-      </label>
+      <div className="grid w-full grid-cols-3 gap-3">
+        {HEADCOUNTS.map(([name, label]) => (
+          <label key={name}>
+            {label}
+            {/* Not type="number": those boxes change when a page scrolls. */}
+            <input
+              name={name}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={5}
+              autoComplete="off"
+              placeholder="–"
+              value={counts[name]}
+              onChange={(event) => {
+                const digits = event.target.value.replace(/\D/g, "");
+                setCounts({ ...counts, [name]: digits });
+              }}
+              className="h-18 text-center text-3xl! font-bold!"
+              required
+            />
+          </label>
+        ))}
+      </div>
+      <p className="my-0">
+        <output className="block text-6xl font-bold tracking-tight">
+          {total}
+        </output>
+        people in total
+      </p>
       <button type="submit" disabled={pending}>
         {pending ? "Saving..." : "Save"}
       </button>

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { signOutAction } from "@/app/auth-actions";
 import { Icon } from "@/components/icons";
+import { InstallApp } from "@/components/install-app";
+import { SignOut } from "@/components/sign-out";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { getNavigationContext } from "@/lib/navigation-context";
 
@@ -49,16 +50,13 @@ export default async function AccountPage() {
       ) : null}
 
       <ThemeSwitch />
+      <InstallApp />
 
       <h2>Sign-in</h2>
       <p>
         <Link href="/set-password">Change your password</Link>
       </p>
-      <form action={signOutAction}>
-        <button type="submit" className="border-control bg-transparent text-ink">
-          Sign out
-        </button>
-      </form>
+      <SignOut />
     </main>
   );
 }

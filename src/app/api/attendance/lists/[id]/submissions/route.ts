@@ -11,12 +11,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+// Accepts the address this request was sent to as well, so preview and local
+// copies work. A browser sets both headers itself, so another site cannot
+// fake them.
 function originMatchesSite(request: Request): boolean {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   const origin = request.headers.get("origin");
   if (!siteUrl || !origin) return false;
   try {
-    return new URL(origin).origin === new URL(siteUrl).origin;
+    return (
+      new URL(origin).origin === new URL(siteUrl).origin ||
+      new URL(origin).host === request.headers.get("host")
+    );
   } catch {
     return false;
   }

@@ -1,5 +1,103 @@
-// FourFold push service worker.
-// Shows a notification when a push arrives, and opens the linked page on click.
+// FourFold service worker.
+// 1. Keeps one plain page, /offline, so a list can be opened without internet.
+//    That page holds no names. The names and ticks are in the browser's own
+//    database, which sign out clears.
+// 2. Shows a notification when a push arrives, and opens its page on click.
+
+const OFFLINE_CACHE = "fourfold-offline";
+const OFFLINE_PAGE = "/offline";
+const LOGO = "/foursquare-logo.png";
+const LIST_PAGE = /^\/attendance\/lists\/([0-9a-f-]{36})$/i;
+// A very weak signal can hang for minutes. Lists open from the phone instead.
+const LIST_TIMEOUT_MS = 8000;
+
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+function filesIn(text, base) {
+  const found = text.match(/\/_next\/static\/[^"'\\\s)<>]+/g) || [];
+  return found.map((path) => new URL(path.replace(/&amp;/g, "&"), base).href);
+}
+
+// Saves the offline page with every file it uses. The page itself is stored
+// last, so a half-finished download is never used.
+async function prepareOffline() {
+  const cache = await caches.open(OFFLINE_CACHE);
+  const page = await fetch(OFFLINE_PAGE, { cache: "no-cache" });
+  if (!page.ok || page.redirected) throw new Error("No offline page");
+  const files = new Set(filesIn(await page.clone().text(), self.location.origin));
+  files.add(new URL(LOGO, self.location.origin).href);
+
+  for (const file of files) {
+    let saved = await cache.match(file);
+    if (!saved) {
+      const response = await fetch(file);
+      if (!response.ok) throw new Error("An offline file is missing");
+      await cache.put(file, response.clone());
+      saved = response;
+    }
+    if (new URL(file).pathname.endsWith(".css")) {
+      const css = await saved.clone().text();
+      for (const match of css.matchAll(/url\(["']?([^"')]+\.woff2[^"')]*)["']?\)/g)) {
+        files.add(new URL(match[1], file).href);
+      }
+    }
+  }
+  await cache.put(OFFLINE_PAGE, page);
+
+  for (const request of await cache.keys()) {
+    const url = new URL(request.url);
+    if (url.pathname !== OFFLINE_PAGE && !files.has(request.url)) {
+      await cache.delete(request);
+    }
+  }
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data !== "prepare-offline") return;
+  event.waitUntil(
+    prepareOffline().then(
+      () => event.ports[0]?.postMessage(true),
+      () => event.ports[0]?.postMessage(false)
+    )
+  );
+});
+
+async function openPage(request) {
+  const list = LIST_PAGE.exec(new URL(request.url).pathname);
+  const offlinePage = await caches.match(OFFLINE_PAGE);
+  if (!offlinePage) return fetch(request);
+
+  const online = fetch(request);
+  try {
+    if (!list) return await online;
+    return await Promise.race([
+      online,
+      new Promise((_, reject) => setTimeout(reject, LIST_TIMEOUT_MS)),
+    ]);
+  } catch {
+    if (new URL(request.url).pathname === OFFLINE_PAGE) return offlinePage;
+    return Response.redirect(
+      list ? `${OFFLINE_PAGE}?list=${list[1]}` : OFFLINE_PAGE
+    );
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  if (request.mode === "navigate") {
+    event.respondWith(openPage(request));
+    return;
+  }
+  const { origin, pathname } = new URL(request.url);
+  if (origin !== self.location.origin) return;
+  if (pathname === LOGO || pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.match(request.url).then((saved) => saved || fetch(request))
+    );
+  }
+});
 
 self.addEventListener("push", (event) => {
   let payload = {};

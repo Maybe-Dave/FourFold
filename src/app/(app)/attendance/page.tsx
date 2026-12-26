@@ -1,5 +1,9 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
+import { GROUP_LABELS } from "@/lib/attendance-draft";
 import { requireActiveLogin } from "@/lib/auth";
+import { formatDay, lagosToday } from "@/lib/dates";
+import type { Enums } from "@/lib/supabase/database.types";
 import {
   AssignTakerForm,
   CreateServiceForm,
@@ -8,11 +12,12 @@ import {
 export const instant = false;
 
 const GROUPS = ["adults", "teens", "children"] as const;
-const GROUP_LABELS = {
-  adults: "Adults",
-  teens: "Teens",
-  children: "Children",
-} as const;
+const STATUS_LABELS: Record<Enums<"attendance_list_status">, string> = {
+  open: "Not sent yet",
+  confirmed: "Not sent yet",
+  submitted: "Waiting for approval",
+  approved: "Approved",
+};
 const SERVICE_LABELS = {
   sunday: "Sunday",
   friday: "Friday",
@@ -142,65 +147,116 @@ export default async function AttendancePage({
     : [];
   const hasOlder = services.length > PAGE_SIZE;
 
+  const today = lagosToday();
+  const day = (date: string) => formatDay(date, { today });
+
   return (
-    <main>
+    <main className="max-w-3xl">
       <h1>Attendance</h1>
-      {canManage ? (
+      {isTaker ? (
         <section>
-          <h2>Waiting for approval</h2>
-          {waitingForApproval.length === 0 ? <p>No lists are waiting for approval.</p> : null}
-          <ul>
-            {waitingForApproval.map((list) => (
-              <li key={list.list_id}>
-                <Link href={listHref(list.list_id)}>
-                  {list.service_date} — {GROUP_LABELS[list.service_group]}
+          <h2>My lists to take</h2>
+          {myLists.length === 0 ? (
+            <p className="text-muted">You have no list to take right now.</p>
+          ) : null}
+          <ul className="mt-2 grid gap-3">
+            {myLists.map((list) => (
+              <li key={list.list_id} className="border-0 p-0">
+                <Link
+                  href={listHref(list.list_id)}
+                  className="flex min-h-18 items-center rounded-lg bg-ink px-4 py-3 text-page no-underline"
+                >
+                  <span className="flex-1">
+                    <span className="block text-lg font-bold">
+                      Take the {GROUP_LABELS[list.service_group]} list
+                    </span>
+                    <span className="block text-sm">
+                      {day(list.service_date)}
+                    </span>
+                  </span>
+                  <Icon name="next" />
                 </Link>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-      {isTaker ? (
+      {canManage ? (
         <section>
-          <h2>My lists to take</h2>
-          {myLists.length === 0 ? <p>No open or confirmed lists are assigned to you.</p> : null}
-          <ul>
-            {myLists.map((list) => (
-              <li key={list.list_id}>
-                <Link href={listHref(list.list_id)}>
-                  {list.service_date} — {GROUP_LABELS[list.service_group]}
-                </Link>{" "}
-                — {list.list_status}
+          <h2>Waiting for approval</h2>
+          {waitingForApproval.length === 0 ? (
+            <p className="text-muted">No lists are waiting for approval.</p>
+          ) : null}
+          <ul className="mt-2">
+            {waitingForApproval.map((list) => (
+              <li key={list.list_id} className="p-0">
+                <Link
+                  href={listHref(list.list_id)}
+                  className="flex min-h-14 items-center gap-3 text-ink no-underline"
+                >
+                  <span className="size-2.5 rounded-full bg-gold" />
+                  <span className="flex-1 font-semibold">
+                    {GROUP_LABELS[list.service_group]}, {day(list.service_date)}
+                  </span>
+                  <span className="text-blue">Check</span>
+                  <Icon name="next" className="size-5 text-muted" />
+                </Link>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-      {canManage ? <CreateServiceForm /> : null}
-      <p>
-        <Link href="/attendance/totals">Approved Sunday totals by unit</Link>
-      </p>
+      {canManage ? (
+        <details className="mt-6 rounded-lg border border-line">
+          <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 font-semibold">
+            <Icon name="add" className="size-5" />
+            Add a service
+          </summary>
+          <div className="px-4 pb-2">
+            <CreateServiceForm />
+          </div>
+        </details>
+      ) : null}
+
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-4">
+        <p className="my-0 text-lg font-bold">Services</p>
+        <Link
+          href="/attendance/totals"
+          className="inline-flex min-h-11 items-center"
+        >
+          Sunday totals by unit
+        </Link>
+      </div>
       {visibleServices.length === 0 ? <p>No services have been added.</p> : null}
       <ul>
         {visibleServices.map((service) => {
+          const when = `${day(service.service_date)}${
+            service.start_time ? `, ${service.start_time.slice(0, 5)}` : ""
+          } · ${SERVICE_LABELS[service.kind]}`;
+
           if (service.kind !== "sunday") {
             const counts = otherById.get(service.id);
+            const entered = GROUPS.some((group) => counts?.[group] != null);
             return (
-              <li key={service.id}>
-                <h2>{service.name}</h2>
-                <p>
-                  {service.service_date}
-                  {service.start_time
-                    ? ` — ${service.start_time.slice(0, 5)} Lagos time`
-                    : ""}
-                  {" — "}{SERVICE_LABELS[service.kind]}
-                </p>
-                <p>
-                  Adults: {counts?.adults ?? "Not entered"}; Teens:{" "}
-                  {counts?.teens ?? "Not entered"}; Children:{" "}
-                  {counts?.children ?? "Not entered"}
-                </p>
-                <Link href={`/attendance/services/${service.id}`}>Open</Link>
+              <li key={service.id} className="p-0">
+                <Link
+                  href={`/attendance/services/${service.id}`}
+                  className="flex items-center gap-3 py-3 text-ink no-underline"
+                >
+                  <span className="min-w-0 flex-1">
+                    <h2 className="my-0">{service.name}</h2>
+                    <span className="block text-sm text-muted">{when}</span>
+                    <span className="mt-1 block">
+                      {entered
+                        ? GROUPS.map(
+                            (group) =>
+                              `${GROUP_LABELS[group]} ${counts?.[group] ?? "not entered"}`
+                          ).join(" · ")
+                        : "No headcount yet"}
+                    </span>
+                  </span>
+                  <Icon name="next" className="size-5 text-muted" />
+                </Link>
               </li>
             );
           }
@@ -208,69 +264,93 @@ export default async function AttendancePage({
           const serviceLists = listsByService.get(service.id) ?? [];
           return (
             <li key={service.id}>
-              <h2>{service.name}</h2>
-              <p>
-                {service.service_date}
-                {service.start_time
-                  ? ` — ${service.start_time.slice(0, 5)} Lagos time`
-                  : ""}
-                {" — "}{SERVICE_LABELS[service.kind]}
-              </p>
-              <ul>
+              <h2 className="my-0">{service.name}</h2>
+              <p className="my-0 text-sm text-muted">{when}</p>
+              <ul className="mt-2">
                 {GROUPS.map((group) => {
                   const list = serviceLists.find(
                     (candidate) => candidate.service_group === group
                   );
                   if (!list) {
                     return (
-                      <li key={group}>
-                        {GROUP_LABELS[group]} — Not prepared
-                      </li>
+                      <li key={group}>{GROUP_LABELS[group]}: not prepared</li>
                     );
                   }
                   const dashboard = dashboardById.get(list.id);
                   const approved = list.status === "approved";
-                  const assignedToTaker =
-                    isTaker && list.taker_id === user.id;
+                  const assignedToTaker = isTaker && list.taker_id === user.id;
                   const canOpen = canManage || approved || assignedToTaker;
-                  const status = canManage || assignedToTaker || approved
-                    ? list.status
-                    : "Not approved yet";
+                  const pendingRegistrations =
+                    dashboard?.pending_registrations ?? 0;
+                  const row = (
+                    <>
+                      <span className="flex-1">
+                        <span className="block font-semibold">
+                          {GROUP_LABELS[group]}
+                        </span>
+                        <span className="block text-sm text-muted">
+                          {canOpen
+                            ? STATUS_LABELS[list.status]
+                            : "Not approved yet"}
+                          {canManage && !approved
+                            ? dashboard?.taker_name
+                              ? ` · ${dashboard.taker_name}`
+                              : " · No taker"
+                            : ""}
+                        </span>
+                      </span>
+                      {approved ? (
+                        <span>
+                          <span className="text-xl font-bold">
+                            {presentByDateAndGroup.get(
+                              `${service.service_date}:${group}`
+                            ) ?? 0}
+                          </span>{" "}
+                          present
+                        </span>
+                      ) : null}
+                    </>
+                  );
                   return (
-                    <li key={group}>
+                    <li key={group} className="p-0">
                       {canOpen ? (
-                        <Link href={listHref(list.id)}>
-                          {GROUP_LABELS[group]} — {status}
+                        <Link
+                          href={listHref(list.id)}
+                          className="flex min-h-14 items-center gap-3 py-2 text-ink no-underline"
+                        >
+                          {row}
+                          <Icon name="next" className="size-5 text-muted" />
                         </Link>
                       ) : (
-                        <span>
-                          {GROUP_LABELS[group]} — {status}
-                        </span>
+                        <div className="flex min-h-14 items-center gap-3 py-2">
+                          {row}
+                        </div>
                       )}
-                      {approved ? (
-                        <> — {presentByDateAndGroup.get(
-                          `${service.service_date}:${group}`
-                        ) ?? 0} present</>
+                      {canManage && pendingRegistrations > 0 ? (
+                        <p className="mt-0">
+                          <Link
+                            href="/admin/registrations"
+                            className="inline-flex min-h-11 items-center"
+                          >
+                            {pendingRegistrations} new{" "}
+                            {pendingRegistrations === 1
+                              ? "registration"
+                              : "registrations"}{" "}
+                            to check
+                          </Link>
+                        </p>
                       ) : null}
-                      {canManage ? (
-                        <>
-                          <p>
-                            {dashboard?.taker_name
-                              ? `Taker: ${dashboard.taker_name}`
-                              : "No taker assigned."}
-                          </p>
-                          <p>
-                            Pending registrations:{" "}
-                            {dashboard?.pending_registrations ?? 0}
-                          </p>
-                          {list.status !== "submitted" && !approved ? (
-                            <AssignTakerForm
-                              listId={list.id}
-                              currentTakerId={list.taker_id}
-                              takers={takersResult.data}
-                            />
-                          ) : null}
-                        </>
+                      {canManage && list.status !== "submitted" && !approved ? (
+                        <details className="pb-2">
+                          <summary className="flex min-h-11 cursor-pointer items-center text-blue underline underline-offset-3">
+                            {list.taker_id ? "Change taker" : "Choose a taker"}
+                          </summary>
+                          <AssignTakerForm
+                            listId={list.id}
+                            currentTakerId={list.taker_id}
+                            takers={takersResult.data}
+                          />
+                        </details>
                       ) : null}
                     </li>
                   );
@@ -280,19 +360,25 @@ export default async function AttendancePage({
           );
         })}
       </ul>
-      {hasOlder ? (
-        <p>
-          <Link href={`/attendance?offset=${offset + PAGE_SIZE}`}>
-            Show older
-          </Link>
-        </p>
-      ) : null}
-      {offset > 0 ? (
-        <p>
-          <Link href={offset >= PAGE_SIZE ? `/attendance?offset=${offset - PAGE_SIZE}` : "/attendance"}>
-            Show newer
-          </Link>
-        </p>
+      {hasOlder || offset > 0 ? (
+        <nav aria-label="More services" className="border-t border-line pt-2">
+          {hasOlder ? (
+            <Link href={`/attendance?offset=${offset + PAGE_SIZE}`}>
+              Show older
+            </Link>
+          ) : null}
+          {offset > 0 ? (
+            <Link
+              href={
+                offset > PAGE_SIZE
+                  ? `/attendance?offset=${offset - PAGE_SIZE}`
+                  : "/attendance"
+              }
+            >
+              Show newer
+            </Link>
+          ) : null}
+        </nav>
       ) : null}
     </main>
   );

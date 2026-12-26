@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AppMenu } from "@/components/app-menu";
+import { OfflineSync } from "@/components/offline-sync";
 import { SectionTabs } from "@/components/section-tabs";
 import { getNavigationContext } from "@/lib/navigation-context";
 
@@ -45,6 +46,7 @@ async function Menu() {
         roleSummary={roleSummary}
         unread={unread ?? 0}
       />
+      <OfflineSync loginId={login.id} />
       <SectionTabs sections={navigation.sections} />
     </>
   );
