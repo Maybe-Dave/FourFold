@@ -6,7 +6,7 @@ import { getNavigationContext } from "@/lib/navigation-context";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="pb-20 tablet:pb-0 tablet:pl-24 computer:pl-56 print:p-0">
+    <div className="pb-20 tablet:pb-0 tablet:pl-24 computer:pl-56 print:p-0!">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-3 focus:text-page"

@@ -1,167 +1,318 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { ChoiceButtons } from "@/components/choice-buttons";
+import { Icon } from "@/components/icons";
+import {
+  validateRegistrationForm,
+  type RegistrationField,
+  type RegistrationGroup,
+} from "@/lib/registration";
 import type { RegistrationActionState } from "./actions";
 
 const initialState: RegistrationActionState = { status: "idle", message: "" };
+
+const OFFLINE_MESSAGE =
+  "It could not be sent. Check your internet and press Send again. Your answers are still here.";
+
+const BIRTHDAY_BOXES = [
+  { key: "day", label: "Day", length: 2, autoComplete: "bday-day" },
+  { key: "month", label: "Month", length: 2, autoComplete: "bday-month" },
+  { key: "year", label: "Year", length: 4, autoComplete: "bday-year" },
+] as const;
+
+const EMPTY = {
+  fullName: "",
+  phone: "",
+  gender: "",
+  day: "",
+  month: "",
+  year: "",
+  address: "",
+  email: "",
+  consent: false,
+};
 
 type RegistrationAction = (
   state: RegistrationActionState,
   formData: FormData
 ) => Promise<RegistrationActionState>;
 
-type RegistrationFormValues = {
-  fullName: string;
-  phone: string;
-  gender: string;
-  birthday: string;
-  address: string;
-  email: string;
-  consent: boolean;
-};
+const Optional = () => (
+  <span className="font-normal text-muted"> (optional)</span>
+);
 
 export function RegistrationForm({
   action,
+  serviceGroup,
   submissionId,
+  nameLabel,
   phoneLabel,
   anotherHref,
 }: {
   action: RegistrationAction;
+  serviceGroup: RegistrationGroup;
   submissionId: string;
+  nameLabel: string;
   phoneLabel: string;
   anotherHref: string;
 }) {
   const [state, formAction, pending] = useActionState(
-    action,
+    async (
+      previous: RegistrationActionState,
+      formData: FormData
+    ): Promise<RegistrationActionState> => {
+      // The same check runs again on the server. Here it answers at once.
+      const checked = validateRegistrationForm(formData, serviceGroup);
+      if (checked.kind === "invalid") {
+        return {
+          status: "error",
+          message: checked.message,
+          field: checked.field,
+        };
+      }
+      try {
+        return await action(previous, formData);
+      } catch {
+        return { status: "error", message: OFFLINE_MESSAGE };
+      }
+    },
     initialState
   );
   const [stableSubmissionId] = useState(submissionId);
-  const [values, setValues] = useState<RegistrationFormValues>({
-    fullName: "",
-    phone: "",
-    gender: "",
-    birthday: "",
-    address: "",
-    email: "",
-    consent: false,
-  });
+  const [values, setValues] = useState(EMPTY);
+  // Hides a box's message as soon as that box is changed.
+  const [corrected, setCorrected] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  // Only this person's own details may come from their phone's autofill.
+  const own = serviceGroup === "adults";
+
+  function set(change: Partial<typeof EMPTY>) {
+    setValues((current) => ({ ...current, ...change }));
+  }
+
+  useEffect(() => {
+    if (state.status === "success") window.scrollTo(0, 0);
+    if (state.status !== "error" || !state.field) return;
+    form.current
+      ?.querySelector<HTMLElement>(`[data-field="${state.field}"] :is(input:not([type=hidden]), textarea)`)
+      ?.focus();
+  }, [state]);
 
   if (state.status === "success") {
     return (
       <section>
-        <p>{state.message}</p>
-        <a href={anotherHref}>Register another person</a>
+        <span className="grid size-14 place-items-center rounded-full bg-blue text-on-blue">
+          <Icon name="check" className="size-8" />
+        </span>
+        <p role="status" className="mt-4 text-xl font-bold!">
+          {state.message}
+        </p>
+        <a
+          href={anotherHref}
+          className="mt-5 inline-flex min-h-12 items-center rounded-lg border border-control px-5 font-semibold text-ink no-underline"
+        >
+          Register another person
+        </a>
       </section>
     );
   }
 
+  const field =
+    state.status === "error" && !corrected ? state.field : undefined;
+  const errorId = (name: RegistrationField) =>
+    field === name ? `${name}-error` : undefined;
+  // What a box needs to be tied to the message under it.
+  const problem = (name: RegistrationField) => ({
+    "aria-invalid": field === name || undefined,
+    "aria-describedby": errorId(name),
+    className: field === name ? "border-red!" : undefined,
+  });
+  const row = (name: RegistrationField, children: ReactNode) => (
+    <div
+      data-field={name}
+      className="w-full"
+      onChange={() => {
+        if (field === name) setCorrected(true);
+      }}
+    >
+      {children}
+      {field === name ? (
+        <p role="alert" id={errorId(name)} className="mt-2">
+          {state.message}
+        </p>
+      ) : null}
+    </div>
+  );
+
+  // Empty when nothing was typed. A half-filled birthday stays invalid.
+  const birthday =
+    values.day || values.month || values.year
+      ? [
+          values.year.padStart(4, "0"),
+          values.month.padStart(2, "0"),
+          values.day.padStart(2, "0"),
+        ].join("-")
+      : "";
+
   return (
     <form
+      ref={form}
+      noValidate
+      className="mt-0 max-w-none gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
+        setCorrected(false);
         startTransition(() => formAction(formData));
       }}
     >
       <input type="hidden" name="submission_id" value={stableSubmissionId} />
-      <label>
-        Full name
-        <input
-          name="full_name"
-          maxLength={160}
-          value={values.fullName}
-          onChange={(event) =>
-            setValues({ ...values, fullName: event.target.value })
-          }
-          required
-        />
-      </label>
-      <label>
-        {phoneLabel}
-        <input
-          name="phone"
-          type="tel"
-          maxLength={30}
-          value={values.phone}
-          onChange={(event) =>
-            setValues({ ...values, phone: event.target.value })
-          }
-          required
-        />
-      </label>
-      <label>
-        Gender
-        <select
+      <input type="hidden" name="birthday" value={birthday} />
+      {row(
+        "full_name",
+        <label>
+          {nameLabel}
+          <input
+            name="full_name"
+            maxLength={160}
+            autoComplete={own ? "name" : "off"}
+            autoCapitalize="words"
+            value={values.fullName}
+            onChange={(event) => set({ fullName: event.target.value })}
+            required
+            {...problem("full_name")}
+          />
+        </label>
+      )}
+      {row(
+        "phone",
+        <label>
+          {phoneLabel}
+          <input
+            name="phone"
+            type="tel"
+            maxLength={30}
+            autoComplete="tel"
+            value={values.phone}
+            onChange={(event) => set({ phone: event.target.value })}
+            required
+            {...problem("phone")}
+          />
+        </label>
+      )}
+      {row(
+        "gender",
+        <ChoiceButtons
+          legend="Gender"
           name="gender"
-          required
+          options={[
+            { value: "female", label: "Female" },
+            { value: "male", label: "Male" },
+          ]}
           value={values.gender}
-          onChange={(event) =>
-            setValues({ ...values, gender: event.target.value })
-          }
-        >
-          <option value="" disabled>
-            Choose one
-          </option>
-          <option value="female">Female</option>
-          <option value="male">Male</option>
-        </select>
-      </label>
-      <label>
-        Birthday
-        <input
-          name="birthday"
-          type="date"
-          value={values.birthday}
-          onChange={(event) =>
-            setValues({ ...values, birthday: event.target.value })
-          }
+          onChange={(gender) => set({ gender })}
+          errorId={errorId("gender")}
         />
-      </label>
-      <label>
-        Address
-        <textarea
-          name="address"
-          maxLength={500}
-          value={values.address}
-          onChange={(event) =>
-            setValues({ ...values, address: event.target.value })
-          }
-        />
-      </label>
-      <label>
-        Email
-        <input
-          name="email"
-          type="email"
-          maxLength={254}
-          value={values.email}
-          onChange={(event) =>
-            setValues({ ...values, email: event.target.value })
-          }
-        />
-      </label>
-      <label>
-        I agree that FourFold may use these details to contact me about church
-        activities.
-        <input
-          type="checkbox"
-          name="consent"
-          value="yes"
-          checked={values.consent}
-          onChange={(event) =>
-            setValues({ ...values, consent: event.target.checked })
-          }
-          required
-        />
-      </label>
-      <div aria-hidden="true" style={{ position: "absolute", left: "-10000px" }}>
+      )}
+      {row(
+        "birthday",
+        <fieldset aria-describedby={errorId("birthday")}>
+          <legend>
+            Birthday
+            <Optional />
+          </legend>
+          <div className="mt-1.5 grid grid-cols-[1fr_1fr_1.5fr] gap-3">
+            {BIRTHDAY_BOXES.map(({ key, label, length, autoComplete }) => (
+              <label key={key} className="text-sm font-normal">
+                {label}
+                <input
+                  inputMode="numeric"
+                  maxLength={length}
+                  autoComplete={own ? autoComplete : "off"}
+                  value={values[key]}
+                  onChange={(event) =>
+                    set({ [key]: event.target.value.replace(/\D/g, "") })
+                  }
+                  className={field === "birthday" ? "border-red!" : undefined}
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {row(
+        "address",
+        <label>
+          <span>
+            Address
+            <Optional />
+          </span>
+          <textarea
+            name="address"
+            rows={2}
+            maxLength={500}
+            autoComplete="street-address"
+            value={values.address}
+            onChange={(event) => set({ address: event.target.value })}
+            {...problem("address")}
+          />
+        </label>
+      )}
+      {row(
+        "email",
+        <label>
+          <span>
+            Email
+            <Optional />
+          </span>
+          <input
+            name="email"
+            type="email"
+            maxLength={254}
+            autoComplete="email"
+            value={values.email}
+            onChange={(event) => set({ email: event.target.value })}
+            {...problem("email")}
+          />
+        </label>
+      )}
+      {row(
+        "consent",
+        <label className="py-1">
+          <input
+            type="checkbox"
+            name="consent"
+            value="yes"
+            checked={values.consent}
+            onChange={(event) => set({ consent: event.target.checked })}
+            required
+            aria-invalid={field === "consent" || undefined}
+            aria-describedby={errorId("consent")}
+          />
+          <span>
+            I agree that FourFold may use these details to contact me about
+            church activities.
+          </span>
+        </label>
+      )}
+      <div aria-hidden="true" className="absolute -left-[10000px]">
         <label>
           Leave this field empty
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      {state.status === "error" ? <p role="alert">{state.message}</p> : null}
-      <button type="submit" disabled={pending}>
+      {state.status === "error" && !state.field ? (
+        <p role="alert">{state.message}</p>
+      ) : null}
+      <button type="submit" disabled={pending} className="w-full">
         {pending ? "Sending..." : "Send registration"}
       </button>
     </form>

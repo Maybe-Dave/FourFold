@@ -4,6 +4,7 @@ import {
   REGISTRATION_RETRY_MESSAGE,
   REGISTRATION_THANK_YOU,
   validateRegistrationForm,
+  type RegistrationField,
   type RegistrationGroup,
 } from "@/lib/registration";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -11,6 +12,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export type RegistrationActionState = {
   status: "idle" | "error" | "success";
   message: string;
+  field?: RegistrationField;
 };
 
 async function submitRegistration(
@@ -22,7 +24,7 @@ async function submitRegistration(
     return { status: "success", message: REGISTRATION_THANK_YOU };
   }
   if (result.kind === "invalid") {
-    return { status: "error", message: result.message };
+    return { status: "error", message: result.message, field: result.field };
   }
 
   const { values } = result;

@@ -53,8 +53,7 @@ export default async function AdminRegistrationsPage() {
 
   return (
     <main>
-      <h1>Registration queue</h1>
-      {registrations.length === 0 ? <p>No pending registrations.</p> : null}
+      <h1 className="mb-2">Registrations</h1>
       <RegistrationQueue
         registrations={registrations.map((registration) => ({
           ...registration,

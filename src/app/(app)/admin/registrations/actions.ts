@@ -118,7 +118,7 @@ export async function confirmRegistrationNewAction(
 
   revalidatePath("/admin/registrations");
   revalidatePath("/members");
-  return { status: "success", message: "Registration confirmed as a new person." };
+  return { status: "success", message: "added as a new person." };
 }
 
 export async function confirmRegistrationExistingAction(
@@ -139,7 +139,7 @@ export async function confirmRegistrationExistingAction(
   if (error) return reviewError(error.code);
 
   revalidatePath("/admin/registrations");
-  return { status: "success", message: "Registration linked to the member." };
+  return { status: "success", message: "linked to the member." };
 }
 
 export async function rejectRegistrationAction(
@@ -158,5 +158,5 @@ export async function rejectRegistrationAction(
   if (error) return reviewError(error.code);
 
   revalidatePath("/admin/registrations");
-  return { status: "success", message: "Registration rejected." };
+  return { status: "success", message: "registration rejected." };
 }

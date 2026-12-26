@@ -38,6 +38,20 @@ describe("/auth/confirm", () => {
     expect(verifyOtp).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { error: "invalid" },
+    { type: "recovery" },
+    { token_hash: "made-up", type: "signup" },
+  ])("offers a new link when the link cannot be used: %o", async (params) => {
+    const html = renderToStaticMarkup(
+      await ConfirmPage({ searchParams: Promise.resolve(params) })
+    );
+
+    expect(html).toContain("This link no longer works");
+    expect(html).toContain('href="/forgot-password"');
+    expect(html).not.toContain("<form");
+  });
+
   it("ignores a submitted next value and redirects to set-password", async () => {
     const formData = new FormData();
     formData.set("token_hash", "confirmed-token");

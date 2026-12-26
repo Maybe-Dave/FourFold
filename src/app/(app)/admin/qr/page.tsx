@@ -33,28 +33,51 @@ export default async function AdminQrPage() {
 
   return (
     <main>
-      <h1>Registration QR codes</h1>
-      <PrintButton />
-      {codes.map(({ group, image, url }) => (
-        <section key={group}>
-          <h2>{labels[group]}</h2>
-          <p>
-            <a href={url}>{url}</a>
-          </p>
-          <Image
-            src={image}
-            alt={`${labels[group]} registration QR code`}
-            width={320}
-            height={320}
-            unoptimized
-          />
-          <p>
-            <a href={image} download={`fourfold-register-${group}.png`}>
-              Download {labels[group]} QR code
-            </a>
-          </p>
-        </section>
-      ))}
+      <div className="print:hidden">
+        <h1 className="mb-1">QR codes</h1>
+        <p className="mb-4 text-muted">
+          New people scan a code to open their form. Printing gives one page for
+          each group.
+        </p>
+        <PrintButton />
+      </div>
+      <div className="mt-6 grid gap-4 tablet:grid-cols-2 computer:grid-cols-3 print:block">
+        {codes.map(({ group, image, url }) => (
+          <section
+            key={group}
+            className="flex flex-col items-center rounded-lg border border-line p-5 text-center print:h-[80vh] print:justify-center print:not-last:break-after-page print:border-0"
+          >
+            <p className="hidden text-5xl font-bold print:block">New here?</p>
+            <h2 className="mt-0 text-xl print:mt-4 print:text-4xl">
+              {labels[group]}
+            </h2>
+            <Image
+              src={image}
+              alt={`${labels[group]} registration QR code`}
+              width={320}
+              height={320}
+              unoptimized
+              className="my-2 w-full max-w-60 rounded-md print:my-8 print:max-w-md"
+            />
+            <p className="hidden text-2xl print:block">
+              Point your phone’s camera here to register.
+            </p>
+            <p className="text-sm text-muted">{url.replace(/^https?:\/\//, "")}</p>
+            <div className="mt-auto flex flex-wrap justify-center gap-x-5 pt-2 print:hidden">
+              <a
+                href={image}
+                download={`fourfold-register-${group}.png`}
+                className="inline-flex min-h-12 items-center font-semibold"
+              >
+                Download<span className="sr-only">&nbsp;{labels[group]} QR code</span>
+              </a>
+              <a href={url} className="inline-flex min-h-12 items-center">
+                Open form<span className="sr-only">&nbsp;for {labels[group]}</span>
+              </a>
+            </div>
+          </section>
+        ))}
+      </div>
     </main>
   );
 }

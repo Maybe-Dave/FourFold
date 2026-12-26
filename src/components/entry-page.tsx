@@ -6,15 +6,22 @@ import { Brand } from "./brand";
 export function EntryPage({
   title,
   intro,
+  compact = false,
   children,
 }: {
   title: string;
   intro?: string;
+  // For longer pages: less artwork on phones and a smaller name.
+  compact?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="flex min-h-dvh flex-col computer:grid computer:grid-cols-[11fr_9fr]">
-      <div className="relative h-44 bg-[#17131f] tablet:h-72 computer:sticky computer:top-0 computer:h-dvh print:hidden">
+      <div
+        className={`relative bg-[#17131f] computer:sticky computer:top-0 computer:h-dvh print:hidden ${
+          compact ? "h-28 tablet:h-48" : "h-44 tablet:h-72"
+        }`}
+      >
         <picture>
           <source
             media="(min-width: 600px)"
@@ -38,8 +45,8 @@ export function EntryPage({
       </div>
       <main className="relative -mt-6 flex w-full max-w-none flex-1 flex-col rounded-t-3xl bg-page px-5 pt-7 computer:mt-0 computer:justify-center computer:rounded-none computer:px-10 computer:py-12">
         <div className="mx-auto w-full max-w-md">
-          <Brand large />
-          <h1 className={`mt-7 computer:mt-12 ${intro ? "mb-1" : ""}`}>
+          <Brand large={!compact} />
+          <h1 className={`${compact ? "mt-5" : "mt-7 computer:mt-12"} ${intro ? "mb-1" : ""}`}>
             {title}
           </h1>
           {intro ? <p className="mb-6 text-muted">{intro}</p> : null}

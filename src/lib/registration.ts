@@ -22,9 +22,19 @@ export type RegistrationValues = {
   phoneOwner: Enums<"phone_owner_type">;
 };
 
+export type RegistrationField =
+  | "full_name"
+  | "phone"
+  | "gender"
+  | "birthday"
+  | "address"
+  | "email"
+  | "consent";
+
 export type RegistrationFormResult =
   | { kind: "bot" }
-  | { kind: "invalid"; message: string }
+  // The field to fix, when the problem belongs to one.
+  | { kind: "invalid"; message: string; field?: RegistrationField }
   | { kind: "valid"; values: RegistrationValues };
 
 const UUID_PATTERN =
@@ -89,32 +99,67 @@ export function validateRegistrationForm(
   if (!UUID_PATTERN.test(submissionId)) {
     return { kind: "invalid", message: "This form has expired. Reload it and try again." };
   }
-  if (!fullName || fullName.length > 160) {
-    return { kind: "invalid", message: "Enter a name of 1 to 160 characters." };
+  if (!fullName) {
+    return { kind: "invalid", field: "full_name", message: "Enter a name." };
+  }
+  if (fullName.length > 160) {
+    return {
+      kind: "invalid",
+      field: "full_name",
+      message: "Name must be 160 characters or fewer.",
+    };
   }
   if (!phone || rawPhone.length > 30) {
-    return { kind: "invalid", message: "Enter a valid phone number." };
+    return {
+      kind: "invalid",
+      field: "phone",
+      message: "Enter a full phone number, such as 0803 123 4567.",
+    };
   }
   if (gender !== "male" && gender !== "female") {
-    return { kind: "invalid", message: "Choose a gender." };
+    return {
+      kind: "invalid",
+      field: "gender",
+      message: "Choose female or male.",
+    };
   }
-  if (birthday && !isCalendarDate(birthday)) {
-    return { kind: "invalid", message: "Enter a valid birthday." };
+  if (birthday && (!isCalendarDate(birthday) || birthday < "1900-01-01")) {
+    return {
+      kind: "invalid",
+      field: "birthday",
+      message: "Enter the whole birthday, such as 12 3 1990, or leave it empty.",
+    };
   }
   if (birthday && birthday > lagosToday()) {
-    return { kind: "invalid", message: "Birthday cannot be in the future." };
+    return {
+      kind: "invalid",
+      field: "birthday",
+      message: "Birthday cannot be in the future.",
+    };
   }
   if (address.length > 500) {
-    return { kind: "invalid", message: "Address must be 500 characters or fewer." };
+    return {
+      kind: "invalid",
+      field: "address",
+      message: "Address must be 500 characters or fewer.",
+    };
   }
   if (
     email.length > 254 ||
     (email !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
   ) {
-    return { kind: "invalid", message: "Enter a valid email address." };
+    return {
+      kind: "invalid",
+      field: "email",
+      message: "Enter a full email address, or leave it empty.",
+    };
   }
   if (value(formData, "consent") !== "yes") {
-    return { kind: "invalid", message: "Please confirm the consent statement." };
+    return {
+      kind: "invalid",
+      field: "consent",
+      message: "Tick this box to register.",
+    };
   }
 
   return {

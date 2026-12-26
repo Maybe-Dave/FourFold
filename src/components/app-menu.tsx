@@ -101,7 +101,7 @@ export function AppMenu({
 
   return (
     <>
-      <header className="flex items-center justify-between border-b border-line px-4 py-2 tablet:hidden">
+      <header className="flex items-center justify-between border-b border-line px-4 py-2 tablet:hidden print:hidden!">
         <Link href="/dashboard" className="flex min-h-12 items-center">
           <Brand />
         </Link>
@@ -120,7 +120,7 @@ export function AppMenu({
 
       <nav
         aria-label="Main"
-        className="fixed inset-y-0 left-0 hidden w-24 flex-col gap-1 overflow-y-auto border-r border-line bg-page p-2 tablet:flex computer:w-56 computer:px-3 computer:py-5"
+        className="fixed inset-y-0 left-0 hidden w-24 flex-col gap-1 overflow-y-auto border-r border-line bg-page p-2 tablet:flex computer:w-56 computer:px-3 computer:py-5 print:hidden!"
       >
         <Link
           href="/dashboard"

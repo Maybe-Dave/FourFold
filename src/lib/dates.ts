@@ -39,6 +39,16 @@ export function formatLagosDateTime(date: Date | string): string {
   }).format(instant);
 }
 
+// "12 March 1990", for a plain date such as 1990-03-12.
+export function formatDate(date: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
 // Shows a plain date such as 2026-12-27, which already is a Lagos date.
 // "Sun 27 Dec", or "Sunday 27 December" when long. Other years get the year.
 export function formatDay(

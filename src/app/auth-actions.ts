@@ -86,6 +86,12 @@ export async function updatePasswordAction(
   }
 
   const { error } = await supabase.auth.updateUser({ password });
+  if (error?.code === "same_password") {
+    return { message: "That is already your password. Choose a different one." };
+  }
+  if (error?.code === "weak_password") {
+    return { message: "That password is too easy to guess. Choose another one." };
+  }
   if (error) {
     return { message: "Password could not be updated. Please try again." };
   }

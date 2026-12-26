@@ -15,6 +15,19 @@ export function ForgotPasswordForm() {
     initialState
   );
 
+  if (state.message) {
+    return (
+      <div className="rounded-lg bg-blue-tint p-4">
+        <p role="status" className="mt-0">
+          {state.message}
+        </p>
+        <p className="mb-0">
+          It can take a few minutes. Look in your spam folder too.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <form
       action={formAction}
@@ -27,7 +40,6 @@ export function ForgotPasswordForm() {
       }}
     >
       <EmailField />
-      {state.message ? <p role="status">{state.message}</p> : null}
       <button type="submit" disabled={pending} className="w-full">
         {pending ? "Sending..." : "Send reset instructions"}
       </button>
