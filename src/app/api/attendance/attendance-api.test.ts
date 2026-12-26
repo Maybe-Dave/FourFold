@@ -197,6 +197,8 @@ describe("attendance offline API", () => {
     };
 
     expect(await send("http://localhost:3000")).toBe(200);
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    expect(await send("http://localhost:3000")).toBe(200);
     expect(await send("http://localhost:4000")).toBe(403);
     expect(await send("null")).toBe(403);
   });

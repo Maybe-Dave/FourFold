@@ -17,11 +17,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function originMatchesSite(request: Request): boolean {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   const origin = request.headers.get("origin");
-  if (!siteUrl || !origin) return false;
+  if (!origin) return false;
   try {
     return (
-      new URL(origin).origin === new URL(siteUrl).origin ||
-      new URL(origin).host === request.headers.get("host")
+      new URL(origin).host === request.headers.get("host") ||
+      (Boolean(siteUrl) && new URL(origin).origin === new URL(siteUrl!).origin)
     );
   } catch {
     return false;

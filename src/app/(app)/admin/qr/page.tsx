@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import Image from "next/image";
 import { requireEditorOrSuperAdmin } from "@/lib/auth";
 import { registrationUrls } from "@/lib/registration";
@@ -12,12 +13,22 @@ const labels = {
   children: "Children",
 } as const;
 
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+// A local copy may run without the setting, and then uses its own address.
+// Anywhere else a wrong address would end up on printed posters.
+async function getSiteUrl(): Promise<string> {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) return siteUrl;
+  const host = (await headers()).get("host") ?? "";
+  if (LOCAL_HOST.test(host)) return `http://${host}`;
+  throw new Error("Missing NEXT_PUBLIC_SITE_URL.");
+}
+
 export default async function AdminQrPage() {
   await requireEditorOrSuperAdmin();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!siteUrl) {
-    throw new Error("Missing NEXT_PUBLIC_SITE_URL.");
-  }
+  const siteUrl = await getSiteUrl();
+  const practice = LOCAL_HOST.test(new URL(siteUrl).host);
   const urls = registrationUrls(siteUrl);
   const codes = await Promise.all(
     (Object.keys(urls) as Array<keyof typeof urls>).map(async (group) => ({
@@ -39,7 +50,14 @@ export default async function AdminQrPage() {
           New people scan a code to open their form. Printing gives one page for
           each group.
         </p>
-        <PrintButton />
+        {practice ? (
+          <p className="rounded-lg border border-gold p-3">
+            Practice codes. They only open on this computer, so print them from
+            the live site instead.
+          </p>
+        ) : (
+          <PrintButton />
+        )}
       </div>
       <div className="mt-6 grid gap-4 tablet:grid-cols-2 computer:grid-cols-3 print:block">
         {codes.map(({ group, image, url }) => (
