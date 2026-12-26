@@ -8,9 +8,12 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RegistrationGroup } from "@/lib/registration";
 import { RegistrationForm } from "./registration-form";
 
 const action = vi.fn();
+const teens = vi.fn();
+const children = vi.fn();
 const text = (name: string) =>
   screen.getByRole("textbox", { name }) as HTMLInputElement;
 const type = (name: string, value: string) =>
@@ -18,14 +21,12 @@ const type = (name: string, value: string) =>
 const send = () =>
   fireEvent.click(screen.getByRole("button", { name: "Send registration" }));
 
-function open() {
+function open(initialGroup: RegistrationGroup | undefined = "adults") {
   render(
     <RegistrationForm
-      action={action}
-      serviceGroup="adults"
+      actions={{ adults: action, teens, children }}
+      initialGroup={initialGroup}
       submissionId="9a7f3805-a54b-4730-9da2-bd90e8a1339d"
-      nameLabel="Full name"
-      phoneLabel="Phone"
       anotherHref="/register/adults"
     />
   );
@@ -33,7 +34,7 @@ function open() {
 
 function fillRequired() {
   type("Full name", "Made Up Person");
-  type("Phone", "+2340000099002");
+  type("Phone number", "+2340000099002");
   fireEvent.click(screen.getByRole("radio", { name: "Male" }));
   fireEvent.click(screen.getByRole("checkbox"));
 }
@@ -61,19 +62,53 @@ describe("registration form submission", () => {
     expect(action).toHaveBeenCalledOnce();
   });
 
+  it("shows nothing to send until adult, teen or child is chosen", async () => {
+    children.mockResolvedValue({ status: "success", message: "Thank you." });
+    render(
+      <RegistrationForm
+        actions={{ adults: action, teens, children }}
+        submissionId="9a7f3805-a54b-4730-9da2-bd90e8a1339d"
+        anotherHref="/register"
+      />
+    );
+    expect(
+      screen.getAllByRole("radio").filter((r) => (r as HTMLInputElement).checked)
+    ).toHaveLength(0);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Child" }));
+    type("Child’s full name", "Made Up Child");
+    type("Parent or guardian phone number", "+2340000099002");
+    fireEvent.click(screen.getByRole("radio", { name: "Female" }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    send();
+    await screen.findByRole("status");
+    expect(children).toHaveBeenCalledOnce();
+    expect(action).not.toHaveBeenCalled();
+    expect(teens).not.toHaveBeenCalled();
+  });
+
+  it("keeps what was typed when the group is changed", () => {
+    open("adults");
+    type("Full name", "Made Up Person");
+    fireEvent.click(screen.getByRole("radio", { name: "Teen" }));
+    expect(text("Teenager’s full name").value).toBe("Made Up Person");
+  });
+
   it("points at the box to fix without sending anything", async () => {
     open();
     type("Full name", "Made Up Person");
-    type("Phone", "0803");
+    type("Phone number", "0803");
     send();
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/full phone number/);
     await waitFor(() =>
-      expect(document.activeElement).toBe(text("Phone"))
+      expect(document.activeElement).toBe(text("Phone number"))
     );
-    expect(text("Phone").getAttribute("aria-describedby")).toBe(alert.id);
+    expect(text("Phone number").getAttribute("aria-describedby")).toBe(alert.id);
     expect(action).not.toHaveBeenCalled();
-    type("Phone", "0803 123 4567");
+    type("Phone number", "0803 123 4567");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

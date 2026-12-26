@@ -116,4 +116,4 @@ Set `TEST_LOGIN_PASSWORD` in `.env.local` before running `seed:passwords` or `te
 
 In the hosted Supabase Auth settings, disable public sign-ups. The app has no public sign-up page, and `npm run test:logins` also verifies that the Auth API rejects sign-up requests.
 
-Public registration forms are available at `/register/adults`, `/register/teens`, and `/register/children`. Editors and super admins review submissions at `/admin/registrations`, print QR codes at `/admin/qr`, and manage member records at `/members`.
+The public registration form is at `/register`, where the person chooses adult, teen, or child. `/register/adults`, `/register/teens`, and `/register/children` open the same form with that choice made. Editors and super admins review submissions at `/admin/registrations`, print its QR code at `/admin/qr`, and manage member records at `/members`.

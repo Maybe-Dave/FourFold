@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   normalizePhoneNumber,
-  registrationUrls,
+  registrationUrl,
   validateRegistrationForm,
 } from "./registration";
 import { lagosToday } from "./dates";
@@ -79,15 +79,13 @@ describe("registration input helpers", () => {
     ).toMatchObject({ kind: "valid", values: { phoneOwner: "self" } });
   });
 
-  it("builds QR addresses from the configured site origin", () => {
-    expect(registrationUrls("https://fourfold.example.com")).toEqual({
-      adults: "https://fourfold.example.com/register/adults",
-      teens: "https://fourfold.example.com/register/teens",
-      children: "https://fourfold.example.com/register/children",
-    });
-    expect(registrationUrls("http://localhost:3000/base").adults).toBe(
-      "http://localhost:3000/register/adults"
+  it("builds the QR address from the configured site origin", () => {
+    expect(registrationUrl("https://fourfold.example.com")).toBe(
+      "https://fourfold.example.com/register"
     );
-    expect(() => registrationUrls("javascript:alert(1)")).toThrow();
+    expect(registrationUrl("http://localhost:3000/base")).toBe(
+      "http://localhost:3000/register"
+    );
+    expect(() => registrationUrl("javascript:alert(1)")).toThrow();
   });
 });

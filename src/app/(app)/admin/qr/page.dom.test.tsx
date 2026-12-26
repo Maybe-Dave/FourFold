@@ -17,7 +17,7 @@ async function open(host: string, siteUrl: string) {
   render(await AdminQrPage());
 }
 
-describe("QR codes page", () => {
+describe("QR code page", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllEnvs();
@@ -25,16 +25,17 @@ describe("QR codes page", () => {
 
   it("uses the site address and offers printing", async () => {
     await open("fourfold.example.com", "https://fourfold.example.com");
-    expect(screen.getByText("fourfold.example.com/register/adults")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Print QR codes" })).toBeTruthy();
+    expect(screen.getByText("fourfold.example.com/register")).toBeTruthy();
+    expect(screen.getAllByRole("img")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Print the poster" })).toBeTruthy();
   });
 
   it("works on a local copy without the setting, but not for printing", async () => {
     await open("localhost:3000", "");
     expect(
-      screen.getByRole("link", { name: /Open form.*for Teens/ }).getAttribute("href")
-    ).toBe("http://localhost:3000/register/teens");
-    expect(screen.queryByRole("button", { name: "Print QR codes" })).toBeNull();
+      screen.getByRole("link", { name: "Open the form" }).getAttribute("href")
+    ).toBe("http://localhost:3000/register");
+    expect(screen.queryByRole("button", { name: "Print the poster" })).toBeNull();
   });
 
   it("refuses to guess the address anywhere else", async () => {

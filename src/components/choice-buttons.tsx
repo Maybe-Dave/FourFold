@@ -15,6 +15,11 @@ export function ChoiceButtons({
   onChange: (value: string) => void;
   errorId?: string;
 }) {
+  // Three side by side are narrow on a phone, so the circle sits on top.
+  const layout =
+    options.length > 2
+      ? "flex-col justify-center gap-1! py-2 tablet:flex-row tablet:justify-start tablet:gap-3! tablet:py-0"
+      : "";
   return (
     <fieldset aria-describedby={errorId}>
       <legend>{legend}</legend>
@@ -22,7 +27,7 @@ export function ChoiceButtons({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`flex-1 rounded-lg border px-3 ${
+            className={`flex-1 rounded-lg border px-3 ${layout} ${
               value === option.value
                 ? "border-blue bg-blue-tint font-semibold!"
                 : errorId

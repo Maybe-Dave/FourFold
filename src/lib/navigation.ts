@@ -72,7 +72,7 @@ export function getNavigation({
       ? [
           { label: "Members", href: "/members" },
           { label: "Registrations", href: "/admin/registrations" },
-          { label: "QR codes", href: "/admin/qr" },
+          { label: "QR code", href: "/admin/qr" },
         ]
       : [],
   };

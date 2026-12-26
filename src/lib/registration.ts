@@ -178,7 +178,8 @@ export function validateRegistrationForm(
   };
 }
 
-export function registrationUrls(siteUrl: string): Record<RegistrationGroup, string> {
+// The one address behind the QR code. The form asks for the group itself.
+export function registrationUrl(siteUrl: string): string {
   const base = new URL(siteUrl);
   if (
     (base.protocol !== "https:" && base.protocol !== "http:") ||
@@ -188,9 +189,5 @@ export function registrationUrls(siteUrl: string): Record<RegistrationGroup, str
     throw new Error("NEXT_PUBLIC_SITE_URL must be an HTTP(S) site URL.");
   }
 
-  return {
-    adults: new URL("/register/adults", base).toString(),
-    teens: new URL("/register/teens", base).toString(),
-    children: new URL("/register/children", base).toString(),
-  };
+  return new URL("/register", base).toString();
 }

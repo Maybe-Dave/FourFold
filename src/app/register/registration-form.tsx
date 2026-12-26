@@ -22,6 +22,28 @@ const initialState: RegistrationActionState = { status: "idle", message: "" };
 const OFFLINE_MESSAGE =
   "It could not be sent. Check your internet and press Send again. Your answers are still here.";
 
+const GROUPS = {
+  adults: {
+    label: "Adult",
+    name: "Full name",
+    phone: "Phone number",
+  },
+  teens: {
+    label: "Teen",
+    name: "Teenager’s full name",
+    phone: "Parent or guardian phone number",
+  },
+  children: {
+    label: "Child",
+    name: "Child’s full name",
+    phone: "Parent or guardian phone number",
+  },
+} satisfies Record<RegistrationGroup, unknown>;
+
+const GROUP_OPTIONS = (Object.keys(GROUPS) as RegistrationGroup[]).map(
+  (value) => ({ value, label: GROUPS[value].label })
+);
+
 const BIRTHDAY_BOXES = [
   { key: "day", label: "Day", length: 2, autoComplete: "bday-day" },
   { key: "month", label: "Month", length: 2, autoComplete: "bday-month" },
@@ -50,27 +72,25 @@ const Optional = () => (
 );
 
 export function RegistrationForm({
-  action,
-  serviceGroup,
+  actions,
+  initialGroup,
   submissionId,
-  nameLabel,
-  phoneLabel,
   anotherHref,
 }: {
-  action: RegistrationAction;
-  serviceGroup: RegistrationGroup;
+  actions: Record<RegistrationGroup, RegistrationAction>;
+  initialGroup?: RegistrationGroup;
   submissionId: string;
-  nameLabel: string;
-  phoneLabel: string;
   anotherHref: string;
 }) {
+  const [group, setGroup] = useState(initialGroup);
   const [state, formAction, pending] = useActionState(
     async (
       previous: RegistrationActionState,
       formData: FormData
     ): Promise<RegistrationActionState> => {
+      if (!group) return previous;
       // The same check runs again on the server. Here it answers at once.
-      const checked = validateRegistrationForm(formData, serviceGroup);
+      const checked = validateRegistrationForm(formData, group);
       if (checked.kind === "invalid") {
         return {
           status: "error",
@@ -79,7 +99,7 @@ export function RegistrationForm({
         };
       }
       try {
-        return await action(previous, formData);
+        return await actions[group](previous, formData);
       } catch {
         return { status: "error", message: OFFLINE_MESSAGE };
       }
@@ -92,7 +112,7 @@ export function RegistrationForm({
   const [corrected, setCorrected] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   // Only this person's own details may come from their phone's autofill.
-  const own = serviceGroup === "adults";
+  const own = group === "adults";
 
   function set(change: Partial<typeof EMPTY>) {
     setValues((current) => ({ ...current, ...change }));
@@ -176,145 +196,160 @@ export function RegistrationForm({
     >
       <input type="hidden" name="submission_id" value={stableSubmissionId} />
       <input type="hidden" name="birthday" value={birthday} />
-      {row(
-        "full_name",
-        <label>
-          {nameLabel}
-          <input
-            name="full_name"
-            maxLength={160}
-            autoComplete={own ? "name" : "off"}
-            autoCapitalize="words"
-            value={values.fullName}
-            onChange={(event) => set({ fullName: event.target.value })}
-            required
-            {...problem("full_name")}
-          />
-        </label>
-      )}
-      {row(
-        "phone",
-        <label>
-          {phoneLabel}
-          <input
-            name="phone"
-            type="tel"
-            maxLength={30}
-            autoComplete="tel"
-            value={values.phone}
-            onChange={(event) => set({ phone: event.target.value })}
-            required
-            {...problem("phone")}
-          />
-        </label>
-      )}
-      {row(
-        "gender",
-        <ChoiceButtons
-          legend="Gender"
-          name="gender"
-          options={[
-            { value: "female", label: "Female" },
-            { value: "male", label: "Male" },
-          ]}
-          value={values.gender}
-          onChange={(gender) => set({ gender })}
-          errorId={errorId("gender")}
-        />
-      )}
-      {row(
-        "birthday",
-        <fieldset aria-describedby={errorId("birthday")}>
-          <legend>
-            Birthday
-            <Optional />
-          </legend>
-          <div className="mt-1.5 grid grid-cols-[1fr_1fr_1.5fr] gap-3">
-            {BIRTHDAY_BOXES.map(({ key, label, length, autoComplete }) => (
-              <label key={key} className="text-sm font-normal">
-                {label}
-                <input
-                  inputMode="numeric"
-                  maxLength={length}
-                  autoComplete={own ? autoComplete : "off"}
-                  value={values[key]}
-                  onChange={(event) =>
-                    set({ [key]: event.target.value.replace(/\D/g, "") })
-                  }
-                  className={field === "birthday" ? "border-red!" : undefined}
-                />
-              </label>
-            ))}
+      <ChoiceButtons
+        legend="Who is registering?"
+        name="group"
+        options={GROUP_OPTIONS}
+        value={group ?? ""}
+        onChange={(value) => {
+          setGroup(value as RegistrationGroup);
+          setCorrected(true);
+        }}
+      />
+      {/* The questions depend on the answer, so nothing can be sent without it. */}
+      {group ? (
+        <>
+          {row(
+            "full_name",
+            <label>
+              {GROUPS[group].name}
+              <input
+                name="full_name"
+                maxLength={160}
+                autoComplete={own ? "name" : "off"}
+                autoCapitalize="words"
+                value={values.fullName}
+                onChange={(event) => set({ fullName: event.target.value })}
+                required
+                {...problem("full_name")}
+              />
+            </label>
+          )}
+          {row(
+            "phone",
+            <label>
+              {GROUPS[group].phone}
+              <input
+                name="phone"
+                type="tel"
+                maxLength={30}
+                autoComplete="tel"
+                value={values.phone}
+                onChange={(event) => set({ phone: event.target.value })}
+                required
+                {...problem("phone")}
+              />
+            </label>
+          )}
+          {row(
+            "gender",
+            <ChoiceButtons
+              legend="Gender"
+              name="gender"
+              options={[
+                { value: "female", label: "Female" },
+                { value: "male", label: "Male" },
+              ]}
+              value={values.gender}
+              onChange={(gender) => set({ gender })}
+              errorId={errorId("gender")}
+            />
+          )}
+          {row(
+            "birthday",
+            <fieldset aria-describedby={errorId("birthday")}>
+              <legend>
+                Birthday
+                <Optional />
+              </legend>
+              <div className="mt-1.5 grid grid-cols-[1fr_1fr_1.5fr] gap-3">
+                {BIRTHDAY_BOXES.map(({ key, label, length, autoComplete }) => (
+                  <label key={key} className="text-sm font-normal">
+                    {label}
+                    <input
+                      inputMode="numeric"
+                      maxLength={length}
+                      autoComplete={own ? autoComplete : "off"}
+                      value={values[key]}
+                      onChange={(event) =>
+                        set({ [key]: event.target.value.replace(/\D/g, "") })
+                      }
+                      className={field === "birthday" ? "border-red!" : undefined}
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {row(
+            "address",
+            <label>
+              <span>
+                Address
+                <Optional />
+              </span>
+              <textarea
+                name="address"
+                rows={2}
+                maxLength={500}
+                autoComplete="street-address"
+                value={values.address}
+                onChange={(event) => set({ address: event.target.value })}
+                {...problem("address")}
+              />
+            </label>
+          )}
+          {row(
+            "email",
+            <label>
+              <span>
+                Email
+                <Optional />
+              </span>
+              <input
+                name="email"
+                type="email"
+                maxLength={254}
+                autoComplete="email"
+                value={values.email}
+                onChange={(event) => set({ email: event.target.value })}
+                {...problem("email")}
+              />
+            </label>
+          )}
+          {row(
+            "consent",
+            <label className="py-1">
+              <input
+                type="checkbox"
+                name="consent"
+                value="yes"
+                checked={values.consent}
+                onChange={(event) => set({ consent: event.target.checked })}
+                required
+                aria-invalid={field === "consent" || undefined}
+                aria-describedby={errorId("consent")}
+              />
+              <span>
+                I agree that FourFold may use these details to contact me about
+                church activities.
+              </span>
+            </label>
+          )}
+          <div aria-hidden="true" className="absolute -left-[10000px]">
+            <label>
+              Leave this field empty
+              <input name="website" tabIndex={-1} autoComplete="off" />
+            </label>
           </div>
-        </fieldset>
-      )}
-      {row(
-        "address",
-        <label>
-          <span>
-            Address
-            <Optional />
-          </span>
-          <textarea
-            name="address"
-            rows={2}
-            maxLength={500}
-            autoComplete="street-address"
-            value={values.address}
-            onChange={(event) => set({ address: event.target.value })}
-            {...problem("address")}
-          />
-        </label>
-      )}
-      {row(
-        "email",
-        <label>
-          <span>
-            Email
-            <Optional />
-          </span>
-          <input
-            name="email"
-            type="email"
-            maxLength={254}
-            autoComplete="email"
-            value={values.email}
-            onChange={(event) => set({ email: event.target.value })}
-            {...problem("email")}
-          />
-        </label>
-      )}
-      {row(
-        "consent",
-        <label className="py-1">
-          <input
-            type="checkbox"
-            name="consent"
-            value="yes"
-            checked={values.consent}
-            onChange={(event) => set({ consent: event.target.checked })}
-            required
-            aria-invalid={field === "consent" || undefined}
-            aria-describedby={errorId("consent")}
-          />
-          <span>
-            I agree that FourFold may use these details to contact me about
-            church activities.
-          </span>
-        </label>
-      )}
-      <div aria-hidden="true" className="absolute -left-[10000px]">
-        <label>
-          Leave this field empty
-          <input name="website" tabIndex={-1} autoComplete="off" />
-        </label>
-      </div>
-      {state.status === "error" && !state.field ? (
-        <p role="alert">{state.message}</p>
+          {state.status === "error" && !state.field ? (
+            <p role="alert">{state.message}</p>
+          ) : null}
+          <button type="submit" disabled={pending} className="w-full">
+            {pending ? "Sending..." : "Send registration"}
+          </button>
+        </>
       ) : null}
-      <button type="submit" disabled={pending} className="w-full">
-        {pending ? "Sending..." : "Send registration"}
-      </button>
     </form>
   );
 }
