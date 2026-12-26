@@ -1,14 +1,10 @@
-import Link from "next/link";
 import { EntryPage } from "@/components/entry-page";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
   return (
-    <EntryPage title="Sign in">
+    <EntryPage title="Sign in" intro="Use the email your invitation was sent to.">
       <LoginForm />
-      <p className="mt-5">
-        <Link href="/forgot-password">Forgot your password?</Link>
-      </p>
     </EntryPage>
   );
 }

@@ -1,19 +1,50 @@
 import type { ReactNode } from "react";
 import { Brand } from "./brand";
 
-// The frame for pages seen before signing in.
+// The frame for pages seen before signing in: artwork on the left with the
+// page on the right, or artwork above the page on phones and tablets.
 export function EntryPage({
   title,
+  intro,
   children,
 }: {
   title: string;
+  intro?: string;
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto max-w-md pt-10 tablet:pt-20">
-      <Brand large />
-      <h1 className="mt-10">{title}</h1>
-      {children}
-    </main>
+    <div className="flex min-h-dvh flex-col computer:grid computer:grid-cols-[11fr_9fr]">
+      <div className="relative h-44 bg-[#17131f] tablet:h-72 computer:sticky computer:top-0 computer:h-dvh print:hidden">
+        <picture>
+          <source
+            media="(min-width: 600px)"
+            srcSet="/sign-in-art.webp"
+            type="image/webp"
+          />
+          {/* Decoration only, so screen readers skip it. */}
+          <img
+            src="/sign-in-art-small.webp"
+            alt=""
+            fetchPriority="high"
+            className="absolute inset-0 size-full object-cover object-[50%_62%] entry-art"
+          />
+        </picture>
+        <p className="absolute inset-x-10 bottom-10 hidden text-3xl leading-tight font-semibold tracking-tight text-balance text-white computer:block">
+          Know who came.
+          <br />
+          Care for who didn&rsquo;t.
+        </p>
+      </div>
+      <main className="relative -mt-6 flex w-full max-w-none flex-1 flex-col rounded-t-3xl bg-page px-5 pt-7 computer:mt-0 computer:justify-center computer:rounded-none computer:px-10 computer:py-12">
+        <div className="mx-auto w-full max-w-md">
+          <Brand large />
+          <h1 className={`mt-7 computer:mt-12 ${intro ? "mb-1" : ""}`}>
+            {title}
+          </h1>
+          {intro ? <p className="mb-6 text-muted">{intro}</p> : null}
+          {children}
+        </div>
+      </main>
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import {
   forgotPasswordAction,
   type FormState,
 } from "@/app/auth-actions";
+import { EmailField } from "@/components/entry-fields";
 
 const initialState: FormState = { message: "" };
 
@@ -25,12 +26,9 @@ export function ForgotPasswordForm() {
         startTransition(() => formAction(formData));
       }}
     >
-      <label>
-        Email
-        <input name="email" type="email" autoComplete="email" required />
-      </label>
+      <EmailField />
       {state.message ? <p role="status">{state.message}</p> : null}
-      <button type="submit" disabled={pending}>
+      <button type="submit" disabled={pending} className="w-full">
         {pending ? "Sending..." : "Send reset instructions"}
       </button>
     </form>

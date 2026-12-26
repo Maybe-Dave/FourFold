@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import { signInAction, type FormState } from "@/app/auth-actions";
+import { EmailField, PasswordField } from "@/components/entry-fields";
 
 const initialState: FormState = { message: "" };
 
@@ -22,21 +24,20 @@ export function LoginForm() {
         startTransition(() => formAction(formData));
       }}
     >
-      <label>
-        Email
-        <input name="email" type="email" autoComplete="email" required />
-      </label>
-      <label>
-        Password
-        <input
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-      </label>
+      <EmailField />
+      <PasswordField
+        label="Password"
+        name="password"
+        autoComplete="current-password"
+      />
+      <Link
+        href="/forgot-password"
+        className="-my-3 flex min-h-12 items-center justify-self-end"
+      >
+        Forgot your password?
+      </Link>
       {state.message ? <p role="alert">{state.message}</p> : null}
-      <button type="submit" disabled={pending}>
+      <button type="submit" disabled={pending} className="w-full">
         {pending ? "Signing in..." : "Sign in"}
       </button>
     </form>

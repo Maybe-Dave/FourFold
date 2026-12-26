@@ -34,7 +34,7 @@ export default async function ConfirmPage({
           <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
           <input type="hidden" name="type" value={type ?? ""} />
           <p>Press the button to continue securely.</p>
-          <button type="submit">Continue</button>
+          <button type="submit" className="w-full">Continue</button>
         </form>
       ) : (
         <p>This confirmation link is invalid or incomplete.</p>

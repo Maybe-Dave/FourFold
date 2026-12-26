@@ -15,7 +15,21 @@ const PATHS = {
   more: "M4 7h16M4 12h16M4 17h16",
   bell: "M6 16v-5a6 6 0 0112 0v5l1.5 2h-15zM10 21h4",
   next: "M9 5l7 7-7 7",
-} satisfies Record<SectionId | "more" | "bell" | "next", string>;
+  mail: "M5 5.5h14A1.5 1.5 0 0120.5 7v10a1.5 1.5 0 01-1.5 1.5H5A1.5 1.5 0 013.5 17V7A1.5 1.5 0 015 5.5zM4 7l8 6 8-6",
+  lock: "M7 11h10a1.5 1.5 0 011.5 1.5v6A1.5 1.5 0 0117 20H7a1.5 1.5 0 01-1.5-1.5v-6A1.5 1.5 0 017 11zM8.5 11V8a3.5 3.5 0 017 0v3",
+  show: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 100 5.6 2.8 2.8 0 000-5.6z",
+  hide: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 100 5.6 2.8 2.8 0 000-5.6zM4 4l16 16",
+} satisfies Record<
+  | SectionId
+  | "more"
+  | "bell"
+  | "next"
+  | "mail"
+  | "lock"
+  | "show"
+  | "hide",
+  string
+>;
 
 export type IconName = keyof typeof PATHS;
 

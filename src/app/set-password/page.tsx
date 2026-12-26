@@ -8,7 +8,7 @@ export default async function SetPasswordPage() {
   await requireActiveLogin();
 
   return (
-    <EntryPage title="Set your password">
+    <EntryPage title="Set your password" intro="Use at least 10 characters.">
       <SetPasswordForm />
     </EntryPage>
   );

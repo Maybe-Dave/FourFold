@@ -23,6 +23,7 @@
   --red: #b4231a;
   --red-tint: #fcebe9;
   --violet: #6b3fa0;
+  --art-light: 1;
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -40,6 +41,7 @@
     --red: #ff8a7e;
     --red-tint: #3a1c1b;
     --violet: #c4a1f0;
+    --art-light: 0.88;
   }
 }
 
@@ -58,7 +60,13 @@
     --red: #ff8a7e;
     --red-tint: #3a1c1b;
     --violet: #c4a1f0;
+    --art-light: 0.88;
   }
+}
+
+/* The sign-in artwork is softer on the dark look. */
+.entry-art {
+  filter: brightness(var(--art-light));
 }
 
 @theme {
