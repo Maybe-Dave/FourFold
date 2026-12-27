@@ -7,43 +7,45 @@ import { createClient } from "@/lib/supabase/server";
 // Cached for one request, because the menu and the page both check the login.
 export const requireActiveLogin = cache(async () => {
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
+  // getClaims checks the signature on the spot when the project signs its
+  // tokens with a public key, which saves a trip to Supabase on every page.
+  const { data, error } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
 
-  if (error || !data.user) {
+  if (error || !userId) {
     redirect("/login");
   }
 
-  const { data: login, error: loginError } = await supabase
+  // The login, its roles and the units it leads come back together, so a page
+  // waits on two trips to the database instead of three.
+  const { data: row, error: loginError } = await supabase
     .from("logins")
-    .select("id, full_name, active")
-    .eq("id", data.user.id)
+    .select("id, full_name, active, login_roles(role), unit_leaders(unit_id)")
+    .eq("id", userId)
     .maybeSingle();
 
   if (loginError) {
     throw new Error(`Could not verify the active login: ${loginError.message}`);
   }
 
-  if (!login?.active) {
+  if (!row?.active) {
     redirect("/login?error=credentials");
   }
 
-  return { supabase, user: data.user, login };
+  const { login_roles, unit_leaders, ...login } = row;
+  return {
+    supabase,
+    user: { id: userId, email: data.claims.email ?? null },
+    login,
+    roles: (login_roles ?? []).map(({ role }) => role).sort(),
+    unitIds: (unit_leaders ?? []).map(({ unit_id }) => unit_id),
+  };
 });
 
 export async function requireSuperAdmin() {
   const context = await requireActiveLogin();
-  const { data: role, error } = await context.supabase
-    .from("login_roles")
-    .select("role")
-    .eq("login_id", context.user.id)
-    .eq("role", "super_admin")
-    .maybeSingle();
 
-  if (error) {
-    throw new Error(`Could not verify super admin access: ${error.message}`);
-  }
-
-  if (!role) {
+  if (!context.roles.includes("super_admin")) {
     redirect("/account?error=forbidden");
   }
 
@@ -52,16 +54,10 @@ export async function requireSuperAdmin() {
 
 export async function requireEditorOrSuperAdmin() {
   const context = await requireActiveLogin();
-  const { data: roles, error } = await context.supabase
-    .from("login_roles")
-    .select("role")
-    .eq("login_id", context.user.id);
 
-  if (error) {
-    throw new Error(`Could not verify editor access: ${error.message}`);
-  }
-
-  if (!roles.some(({ role }) => role === "editor" || role === "super_admin")) {
+  if (
+    !context.roles.some((role) => role === "editor" || role === "super_admin")
+  ) {
     redirect("/account?error=forbidden");
   }
 

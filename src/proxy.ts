@@ -25,6 +25,12 @@ export async function proxy(request: NextRequest) {
     },
   });
 
+  // A prefetch only warms the next page; the session is refreshed on the
+  // real visit, so there is no need to make the browser wait here.
+  if (request.headers.get("next-router-prefetch") === "1") {
+    return response;
+  }
+
   const { error } = await supabase.auth.getClaims();
   if (error) {
     console.error("[proxy] Supabase session refresh failed.");
