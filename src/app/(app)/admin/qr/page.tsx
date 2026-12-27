@@ -38,7 +38,7 @@ export default async function AdminQrPage() {
         teen or a child.
       </p>
       <div className="grid items-center gap-6 tablet:grid-cols-2 computer:gap-10 print:block">
-        <section className="flex flex-col items-center rounded-lg border border-line p-6 text-center print:h-[80vh] print:justify-center print:border-0">
+        <section className="card flex flex-col items-center p-6 text-center print:h-[80vh] print:justify-center print:border-0">
           <p className="my-0 text-2xl font-bold print:text-6xl">New here?</p>
           <Image
             src={image}

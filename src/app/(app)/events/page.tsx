@@ -91,7 +91,7 @@ export default async function EventsPage() {
             {mine.map((event) => (
               <li
                 key={event.id}
-                className="rounded-xl border border-line p-4"
+                className="card p-4"
               >
                 <p className="m-0 font-medium">{event.title}</p>
                 <p className="mt-1 mb-0 text-sm">
@@ -117,7 +117,7 @@ export default async function EventsPage() {
       {canEdit ? (
         <>
           <section className="mt-10">
-            <details className="rounded-xl border border-line p-4">
+            <details className="card p-4">
               <summary className="flex min-h-11 cursor-pointer items-center font-medium">
                 Add an event
               </summary>

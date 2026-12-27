@@ -1,10 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Segmented } from "./switch";
 import { applyTheme, readTheme, THEMES, type Theme } from "./theme";
 
 const LABELS: Record<Theme, string> = {
-  device: "Same as device",
+  device: "Device",
   light: "Light",
   dark: "Dark",
 };
@@ -24,23 +25,20 @@ export function ThemeSwitch() {
   );
 
   return (
-    <fieldset className="mt-7">
-      <legend className="mb-1 text-lg font-bold">Appearance</legend>
-      {THEMES.map((option) => (
-        <label key={option}>
-          <input
-            type="radio"
-            name="theme"
-            value={option}
-            checked={theme === option}
-            onChange={() => {
-              applyTheme(option);
-              window.dispatchEvent(new Event(CHANGED));
-            }}
-          />
-          {LABELS[option]}
-        </label>
-      ))}
-    </fieldset>
+    <section className="mt-8">
+      <h2 className="mt-0! mb-2! text-base!">Appearance</h2>
+      <Segmented
+        name="Appearance"
+        value={theme}
+        options={THEMES.map((option) => ({
+          value: option,
+          label: LABELS[option],
+        }))}
+        onChange={(next) => {
+          applyTheme(next);
+          window.dispatchEvent(new Event(CHANGED));
+        }}
+      />
+    </section>
   );
 }

@@ -27,7 +27,7 @@ function MenuPlaceholder() {
     <>
       <div className="h-[4.0625rem] border-b border-line tablet:hidden" />
       <div className="fixed inset-y-0 left-0 hidden w-24 border-r border-line tablet:block computer:w-56" />
-      <div className="fixed inset-x-0 bottom-0 h-16 border-t border-line bg-page tablet:hidden" />
+      <div className="glass fixed inset-x-0 bottom-0 h-16 border-t border-line tablet:hidden" />
     </>
   );
 }

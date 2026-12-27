@@ -36,7 +36,7 @@ export default async function ActivitiesPage() {
           {activities.map((activity) => (
             <li
               key={activity.id}
-              className="rounded-xl border border-line p-4"
+              className="card p-4"
             >
               <EditActivityForm
                 id={activity.id}
@@ -49,7 +49,7 @@ export default async function ActivitiesPage() {
         </ul>
       )}
 
-      <details className="mt-8 rounded-xl border border-line p-4">
+      <details className="mt-8 card p-4">
         <summary className="flex min-h-11 cursor-pointer items-center font-medium">Add a duty</summary>
         <AddActivityForm />
       </details>

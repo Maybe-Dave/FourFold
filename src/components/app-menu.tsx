@@ -101,7 +101,7 @@ export function AppMenu({
 
   return (
     <>
-      <header className="flex items-center justify-between border-b border-line px-4 py-2 tablet:hidden print:hidden!">
+      <header className="glass flex items-center justify-between border-b border-line px-4 py-2 tablet:hidden print:hidden!">
         <Link href="/dashboard" className="flex min-h-12 items-center">
           <Brand />
         </Link>
@@ -120,7 +120,7 @@ export function AppMenu({
 
       <nav
         aria-label="Main"
-        className="fixed inset-y-0 left-0 hidden w-24 flex-col gap-1 overflow-y-auto border-r border-line bg-page p-2 tablet:flex computer:w-56 computer:px-3 computer:py-5 print:hidden!"
+        className="glass fixed inset-y-0 left-0 hidden w-24 flex-col gap-1 overflow-y-auto border-r border-line p-2 tablet:flex computer:w-56 computer:px-3 computer:py-5 print:hidden!"
       >
         <Link
           href="/dashboard"
@@ -161,7 +161,7 @@ export function AppMenu({
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-page pb-[env(safe-area-inset-bottom)] tablet:hidden print:hidden"
+        className="glass fixed inset-x-0 bottom-0 z-10 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line pb-[env(safe-area-inset-bottom)] tablet:hidden print:hidden"
       >
         {navigation.bar.map((section) => (
           <BarItem

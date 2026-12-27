@@ -82,7 +82,7 @@ export default async function EditMemberPage({
         {titles.map((title) => (
           <div
             key={title.id}
-            className="mb-6 rounded-xl border border-line p-4"
+            className="mb-6 card p-4"
           >
             <TitleForm
               memberId={member.id}
@@ -92,7 +92,7 @@ export default async function EditMemberPage({
             />
           </div>
         ))}
-        <details className="rounded-xl border border-line p-4">
+        <details className="card p-4">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium">
             Add a title
           </summary>
@@ -110,7 +110,7 @@ export default async function EditMemberPage({
         {specialDates.map((specialDate) => (
           <div
             key={specialDate.id}
-            className="mb-6 rounded-xl border border-line p-4"
+            className="mb-6 card p-4"
           >
             <SpecialDateForm memberId={member.id} specialDate={specialDate} />
             <DeleteSpecialDateForm
@@ -119,7 +119,7 @@ export default async function EditMemberPage({
             />
           </div>
         ))}
-        <details className="rounded-xl border border-line p-4">
+        <details className="card p-4">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium">
             Add a special date
           </summary>

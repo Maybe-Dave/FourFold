@@ -8,7 +8,11 @@ import { ThemeSwitch } from "./theme-switch";
 const root = document.documentElement;
 
 function radio(name: string) {
-  return screen.getByRole("radio", { name }) as HTMLInputElement;
+  return screen.getByRole("radio", { name });
+}
+
+function chosen(name: string) {
+  return radio(name).getAttribute("aria-checked") === "true";
 }
 
 describe("theme switch", () => {
@@ -20,14 +24,14 @@ describe("theme switch", () => {
 
   it("follows the device until a look is chosen, then remembers it", () => {
     render(<ThemeSwitch />);
-    expect(radio("Same as device").checked).toBe(true);
+    expect(chosen("Device")).toBe(true);
 
     fireEvent.click(radio("Dark"));
-    expect(radio("Dark").checked).toBe(true);
+    expect(chosen("Dark")).toBe(true);
     expect(root.dataset.theme).toBe("dark");
     expect(localStorage.getItem(THEME_KEY)).toBe("dark");
 
-    fireEvent.click(radio("Same as device"));
+    fireEvent.click(radio("Device"));
     expect(root.dataset.theme).toBeUndefined();
     expect(localStorage.getItem(THEME_KEY)).toBeNull();
   });

@@ -137,7 +137,7 @@ export default async function MembersPage({
         ) : null}
       </div>
 
-      <form method="get" className="mt-4 block! max-w-[52rem]!">
+      <form method="get" className="card mt-4 block! max-w-[52rem]! p-4">
         <SearchBox value={query} />
         <MemberFilters active={activeFilters}>
           <label className="m-0!">
@@ -199,11 +199,11 @@ export default async function MembersPage({
         {found}
       </p>
 
-      <ul className="m-0 max-w-[52rem] list-none p-0">
+      <ul className="card m-0 max-w-[52rem] list-none px-4 py-0">
         {shown.map((member) => (
           <li
             key={member.id}
-            className="flex items-stretch gap-2 border-t border-line"
+            className="flex items-stretch gap-2 border-t border-line first:border-t-0"
           >
             <Link
               href={`/members/${member.id}`}
@@ -224,7 +224,7 @@ export default async function MembersPage({
             <a
               href={`tel:${member.phone}`}
               aria-label={`Call ${member.full_name} on ${shownPhone(member.phone)}`}
-              className="my-1 flex w-12 items-center justify-center rounded-lg border border-line text-ink no-underline"
+              className="card my-1 flex w-12 items-center justify-center rounded-xl text-ink no-underline"
             >
               <Icon name="phone" className="size-5" />
             </a>
@@ -240,7 +240,7 @@ export default async function MembersPage({
           {page > 1 ? (
             <a
               href={pageHref(params, page - 1)}
-              className="flex min-h-11 items-center rounded-lg border border-line px-4 no-underline"
+              className="card flex min-h-11 items-center rounded-xl px-4 no-underline"
             >
               Back
             </a>
@@ -248,7 +248,7 @@ export default async function MembersPage({
           {hasNext ? (
             <a
               href={pageHref(params, page + 1)}
-              className="flex min-h-11 items-center rounded-lg border border-line px-4 no-underline"
+              className="card flex min-h-11 items-center rounded-xl px-4 no-underline"
             >
               More people
             </a>

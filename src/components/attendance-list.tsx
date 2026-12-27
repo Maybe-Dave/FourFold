@@ -423,7 +423,7 @@ export function AttendanceList({
         ) : null}
       </div>
 
-      <div className="sticky top-0 z-5 border-b border-line bg-page px-4 pt-3 pb-3 tablet:px-8">
+      <div className="glass sticky top-0 z-5 border-b border-line px-4 pt-3 pb-3 tablet:px-8">
         <div className="flex min-h-12 items-center gap-3">
           <p className="my-0 text-[2.75rem] leading-none font-bold tracking-tight computer:text-6xl">
             {presentCount}
@@ -575,7 +575,7 @@ export function AttendanceList({
         </p>
       ) : null}
 
-      <div className="sticky bottom-[var(--bar-height,calc(4rem+env(safe-area-inset-bottom)))] z-5 border-t border-line bg-page px-4 py-3 empty:hidden tablet:bottom-0 tablet:px-8 print:hidden">
+      <div className="glass sticky bottom-[var(--bar-height,calc(4rem+env(safe-area-inset-bottom)))] z-5 border-t border-line px-4 py-3 empty:hidden tablet:bottom-0 tablet:px-8 print:hidden">
         {canSubmit && !approved && (needsCheck || draft.changed) ? (
           <button
             type="button"

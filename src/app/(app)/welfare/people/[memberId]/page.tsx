@@ -100,7 +100,7 @@ export default async function WelfareMemberPage({
         className="w-full tablet:w-auto"
       />
 
-      <section className="mt-8 rounded-xl border border-line p-4">
+      <section className="mt-8 card p-4">
         <h2 className="mt-0! text-base!">Sundays</h2>
         {recent.length === 0 ? (
           <p className="m-0 text-muted">No approved Sunday marks yet.</p>
@@ -162,7 +162,7 @@ export default async function WelfareMemberPage({
               return (
                 <li
                   key={followUp.follow_up_id}
-                  className="rounded-xl border border-line p-4"
+                  className="card p-4"
                 >
                   <p className="m-0 font-medium">{state}</p>
                   <p className="mt-0.5 mb-0 text-sm text-muted">

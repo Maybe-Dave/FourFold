@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Switch } from "@/components/switch";
 import { removePushSubscription, savePushSubscription } from "./push-actions";
 
 const SW_URL = "/sw.js";
@@ -122,14 +123,17 @@ export function PushToggle({ vapidPublicKey }: { vapidPublicKey: string | null }
 
   return (
     <section>
-      <button type="button" onClick={subscribed ? disable : enable} disabled={busy}>
-        {busy
-          ? "Working..."
-          : subscribed
-            ? "Turn off notifications on this device"
-            : "Notify me on this device"}
-      </button>
-      {message ? <p aria-live="polite">{message}</p> : null}
+      <Switch
+        checked={subscribed === true}
+        disabled={busy}
+        onChange={subscribed ? disable : enable}
+        label={busy ? "Working..." : "Notify me on this device"}
+      />
+      {message ? (
+        <p aria-live="polite" className="text-muted">
+          {message}
+        </p>
+      ) : null}
     </section>
   );
 }

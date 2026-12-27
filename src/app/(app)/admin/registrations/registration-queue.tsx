@@ -190,7 +190,7 @@ function NewPersonForm({
           Change this if they first came on another day.
         </span>
       </label>
-      <details className="w-full rounded-lg border border-line px-4">
+      <details className="card w-full rounded-xl px-4">
         <summary className="flex min-h-12 cursor-pointer items-center font-semibold">
           Correct a detail
         </summary>

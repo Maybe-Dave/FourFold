@@ -155,8 +155,14 @@ export default async function DashboardPage() {
 
   return (
     <main className="max-w-4xl">
-      <h1 className="mb-0">Hello, {login.full_name.split(" ")[0]}</h1>
-      <p className="mt-0.5 text-muted">{formatDay(today, { long: true })}</p>
+      <div className="hero -mx-1 rounded-2xl px-5 py-6 shadow-[var(--shadow-2)]">
+        <h1 className="m-0! text-white">
+          Hello, {login.full_name.split(" ")[0]}
+        </h1>
+        <p className="mt-1 mb-0 text-white/75">
+          {formatDay(today, { long: true })}
+        </p>
+      </div>
 
       <section>
         <h2>Needs you</h2>

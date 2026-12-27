@@ -96,7 +96,7 @@ export default async function MemberDetailPage({
         </p>
       ) : null}
 
-      <section className="mt-8 rounded-xl border border-line p-4">
+      <section className="mt-8 card p-4">
         <h2 className="mt-0! text-base!">Sundays</h2>
         {sundays.length === 0 ? (
           <p className="m-0 text-muted">

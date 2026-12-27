@@ -207,7 +207,7 @@ export default async function AttendancePage({
         </section>
       ) : null}
       {canManage ? (
-        <details className="mt-6 rounded-lg border border-line">
+        <details className="card mt-6 rounded-xl">
           <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 font-semibold">
             <Icon name="add" className="size-5" />
             Add a service
@@ -227,8 +227,10 @@ export default async function AttendancePage({
           Sunday totals by unit
         </Link>
       </div>
-      {visibleServices.length === 0 ? <p>No services have been added.</p> : null}
-      <ul>
+      {visibleServices.length === 0 ? (
+        <p className="text-muted">No services have been added.</p>
+      ) : null}
+      <ul className="m-0 grid list-none gap-4 p-0">
         {visibleServices.map((service) => {
           const when = `${day(service.service_date)}${
             service.start_time ? `, ${service.start_time.slice(0, 5)}` : ""
@@ -238,10 +240,10 @@ export default async function AttendancePage({
             const counts = otherById.get(service.id);
             const entered = GROUPS.some((group) => counts?.[group] != null);
             return (
-              <li key={service.id} className="p-0">
+              <li key={service.id} className="card p-4">
                 <Link
                   href={`/attendance/services/${service.id}`}
-                  className="flex items-center gap-3 py-3 text-ink no-underline"
+                  className="flex items-center gap-3 text-ink no-underline"
                 >
                   <span className="min-w-0 flex-1">
                     <h2 className="my-0">{service.name}</h2>
@@ -263,7 +265,7 @@ export default async function AttendancePage({
 
           const serviceLists = listsByService.get(service.id) ?? [];
           return (
-            <li key={service.id}>
+            <li key={service.id} className="card p-4">
               <h2 className="my-0">{service.name}</h2>
               <p className="my-0 text-sm text-muted">{when}</p>
               <ul className="mt-2">

@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/public-sans/wght.css";
+@import "@fontsource-variable/inter/opsz.css";
 
 /*
   FourFold colours. Each has one job:
@@ -10,12 +10,17 @@
 */
 :root {
   color-scheme: light;
-  --page: #ffffff;
-  --surface: #f3f4f6;
-  --ink: #101114;
-  --muted: #5a5f69;
-  --line: #e2e4e8;
+  --page: #f4f5f8;
+  --card: #ffffff;
+  --surface: #edeff3;
+  --ink: #0d0f13;
+  --muted: #595f6b;
+  --line: #e4e6eb;
   --control: #858b96;
+  --shadow-1: 0 1px 2px rgb(16 24 40 / 0.06), 0 10px 24px -18px rgb(16 24 40 / 0.5);
+  --shadow-2: 0 2px 6px rgb(16 24 40 / 0.08), 0 22px 44px -26px rgb(16 24 40 / 0.55);
+  --glass: color-mix(in srgb, #ffffff 84%, transparent);
+  --hero: radial-gradient(120% 130% at 8% 0%, #3466e0 0%, #1b4db1 38%, #5b3fa0 76%, #2a1a52 100%);
   --blue: #1b4db1;
   --on-blue: #ffffff;
   --blue-tint: #e7eefb;
@@ -29,12 +34,17 @@
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --page: #111317;
-    --surface: #1b1e24;
+    --page: #0b0d11;
+    --card: #15181e;
+    --surface: #212630;
     --ink: #f2f3f5;
     --muted: #a6acb8;
-    --line: #2c3038;
+    --line: #272c35;
     --control: #737a87;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px -18px rgb(0 0 0 / 0.9);
+    --shadow-2: 0 2px 8px rgb(0 0 0 / 0.55), 0 24px 48px -26px rgb(0 0 0 / 1);
+    --glass: color-mix(in srgb, #11141a 84%, transparent);
+    --hero: radial-gradient(120% 130% at 8% 0%, #2a57c8 0%, #17408f 38%, #4a2f85 76%, #1a1033 100%);
     --blue: #8fb2ff;
     --on-blue: #111317;
     --blue-tint: #1b2b4d;
@@ -48,12 +58,17 @@
 @media screen {
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --page: #111317;
-    --surface: #1b1e24;
+    --page: #0b0d11;
+    --card: #15181e;
+    --surface: #212630;
     --ink: #f2f3f5;
     --muted: #a6acb8;
-    --line: #2c3038;
+    --line: #272c35;
     --control: #737a87;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px -18px rgb(0 0 0 / 0.9);
+    --shadow-2: 0 2px 8px rgb(0 0 0 / 0.55), 0 24px 48px -26px rgb(0 0 0 / 1);
+    --glass: color-mix(in srgb, #11141a 84%, transparent);
+    --hero: radial-gradient(120% 130% at 8% 0%, #2a57c8 0%, #17408f 38%, #4a2f85 76%, #1a1033 100%);
     --blue: #8fb2ff;
     --on-blue: #111317;
     --blue-tint: #1b2b4d;
@@ -61,6 +76,35 @@
     --red-tint: #3a1c1b;
     --violet: #c4a1f0;
     --art-light: 0.88;
+  }
+}
+
+@layer components {
+  /* One raised surface for the whole app. */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    box-shadow: var(--shadow-1);
+  }
+
+  /* Bars that float over the page: the menus and the sticky strips. */
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .glass {
+      background: var(--card);
+    }
+  }
+
+  /* The one piece of colour: the welcome strip and the sign-in picture. */
+  .hero {
+    background-image: var(--hero);
+    color: #ffffff;
   }
 }
 
@@ -73,11 +117,12 @@
   --breakpoint-*: initial;
   --breakpoint-tablet: 600px;
   --breakpoint-computer: 840px;
-  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
 }
 
 @theme inline {
   --color-page: var(--page);
+  --color-card: var(--card);
   --color-surface: var(--surface);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
@@ -197,10 +242,11 @@
     width: 100%;
     min-width: 0;
     min-height: 3rem;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--control);
-    border-radius: 0.5rem;
-    background: var(--page);
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--card);
+    box-shadow: inset 0 1px 2px rgb(16 24 40 / 0.04);
     color: var(--ink);
     font-size: 1rem;
     font-weight: 400;
@@ -235,17 +281,28 @@
     min-height: 3rem;
     padding: 0 1.125rem;
     border: 1px solid var(--ink);
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     background: var(--ink);
-    color: var(--page);
+    color: var(--card);
     font-weight: 600;
     cursor: pointer;
+    box-shadow: var(--shadow-1);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  main button:hover:not(:disabled) {
+    box-shadow: var(--shadow-2);
+  }
+
+  main button:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: var(--shadow-1);
   }
 
   /* Several buttons in a list would compete, so those are outlined. */
   main li button {
-    border-color: var(--control);
-    background: transparent;
+    border-color: var(--line);
+    background: var(--card);
     color: var(--ink);
   }
 
@@ -257,7 +314,7 @@
   main [role="alert"] {
     width: 100%;
     padding: 0.75rem;
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     background: var(--red-tint);
     color: var(--red);
     font-weight: 600;

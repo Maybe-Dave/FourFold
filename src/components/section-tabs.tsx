@@ -13,7 +13,7 @@ export function SectionTabs({ sections }: { sections: Section[] }) {
   return (
     <nav
       aria-label={section.label}
-      className="flex gap-6 overflow-x-auto border-b border-line px-4 whitespace-nowrap tablet:px-8 print:hidden"
+      className="glass sticky top-0 z-10 flex gap-6 overflow-x-auto border-b border-line px-4 whitespace-nowrap tablet:top-0 tablet:px-8 print:hidden"
     >
       {section.pages.map(({ label, href }) => {
         const current = isWithin(pathname, href);

@@ -184,7 +184,7 @@ export default async function RosterPage({
 
       <nav
         aria-label="Month"
-        className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-line p-1"
+        className="mt-4 flex items-center justify-between gap-2 card p-1"
       >
         <Link
           href={`/roster?year=${previousYear}&month=${previousMonth}`}
@@ -206,7 +206,7 @@ export default async function RosterPage({
       </nav>
 
       {canEdit ? (
-        <details className="mt-4 rounded-xl border border-line p-4">
+        <details className="mt-4 card p-4">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium">
             Copy last month
           </summary>
@@ -234,7 +234,7 @@ export default async function RosterPage({
           {groups.map((group) => (
             <li
               key={group.serviceId}
-              className="rounded-xl border border-line p-4"
+              className="card p-4"
             >
               <h2 className="mt-0! mb-0! text-base!">
                 {formatServiceDate(group.serviceDate)}

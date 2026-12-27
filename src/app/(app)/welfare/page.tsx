@@ -184,7 +184,7 @@ export default async function WelfarePage({
             {mine.map((entry) => (
               <li
                 key={entry.follow_up_id}
-                className="rounded-xl border border-line p-4"
+                className="card p-4"
               >
                 <Link
                   href={`/welfare/people/${entry.member_id}`}
@@ -273,7 +273,7 @@ export default async function WelfarePage({
                     {suggested.map((person) => (
                       <li
                         key={person.member_id}
-                        className="rounded-xl border border-line p-4"
+                        className="card p-4"
                       >
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <Link
