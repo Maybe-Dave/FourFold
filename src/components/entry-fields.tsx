@@ -56,7 +56,7 @@ export function PasswordField({
           type="button"
           aria-label={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`}
           onClick={() => setShown(!shown)}
-          className="absolute inset-y-0 right-0 grid w-12 place-items-center border-0 bg-transparent p-0 text-muted"
+          className="absolute inset-y-0 right-0 grid w-12 place-items-center border-0 bg-transparent p-0 text-muted shadow-none!"
         >
           <Icon name={shown ? "hide" : "show"} className="size-5" />
         </button>

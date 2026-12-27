@@ -18,8 +18,8 @@ export function EntryPage({
   return (
     <div className="flex min-h-dvh flex-col computer:grid computer:grid-cols-[11fr_9fr]">
       <div
-        className={`relative bg-[#17131f] computer:sticky computer:top-0 computer:h-dvh print:hidden ${
-          compact ? "h-28 tablet:h-48" : "h-44 tablet:h-72"
+        className={`relative bg-[#17131f] computer:sticky computer:top-0 computer:h-dvh! print:hidden ${
+          compact ? "h-[22dvh] tablet:h-[28dvh]" : "h-[38dvh] tablet:h-[42dvh]"
         }`}
       >
         <picture>
@@ -36,15 +36,19 @@ export function EntryPage({
             className="absolute inset-0 size-full object-cover object-[50%_62%] entry-art"
           />
         </picture>
-        <blockquote className="absolute inset-x-10 bottom-10 hidden max-w-lg text-white computer:block">
-          <p className="text-3xl leading-tight font-semibold tracking-tight text-balance">
+        {/* The words need their own darkness to stay readable on the glass. */}
+        <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+        <blockquote className="absolute inset-x-5 bottom-8 max-w-lg text-white computer:inset-x-10 computer:bottom-10">
+          <p className="text-xl leading-tight font-semibold tracking-tight text-balance computer:text-3xl">
             Jesus Christ the same yesterday, and today, and forever.
           </p>
-          <cite className="mt-3 block text-lg not-italic">Hebrews 13:8</cite>
+          <cite className="mt-1.5 block not-italic computer:mt-3 computer:text-lg">
+            Hebrews 13:8
+          </cite>
         </blockquote>
       </div>
-      <main className="relative -mt-6 flex w-full max-w-none flex-1 flex-col rounded-t-3xl bg-page px-5 pt-7 computer:mt-0 computer:justify-center computer:rounded-none computer:px-10 computer:py-12">
-        <div className="mx-auto w-full max-w-md">
+      <main className="relative -mt-6 flex w-full max-w-none flex-1 flex-col justify-center rounded-t-3xl bg-page px-4 py-6 computer:mt-0 computer:rounded-none computer:px-10 computer:py-12">
+        <div className="card mx-auto w-full max-w-md p-5 tablet:p-7">
           <Brand large={!compact} />
           <h1 className={`${compact ? "mt-5" : "mt-7 computer:mt-12"} ${intro ? "mb-1" : ""}`}>
             {title}

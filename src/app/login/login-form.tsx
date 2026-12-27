@@ -30,16 +30,16 @@ export function LoginForm() {
         name="password"
         autoComplete="current-password"
       />
-      <Link
-        href="/forgot-password"
-        className="-my-3 flex min-h-12 items-center justify-self-end"
-      >
-        Forgot your password?
-      </Link>
       {state.message ? <p role="alert">{state.message}</p> : null}
       <button type="submit" disabled={pending} className="w-full">
         {pending ? "Signing in..." : "Sign in"}
       </button>
+      <Link
+        href="/forgot-password"
+        className="-my-2 flex min-h-12 w-full items-center justify-center font-semibold text-red no-underline"
+      >
+        Forgot your password?
+      </Link>
     </form>
   );
 }

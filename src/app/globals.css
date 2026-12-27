@@ -19,6 +19,8 @@
   --control: #858b96;
   --shadow-1: 0 1px 2px rgb(16 24 40 / 0.06), 0 10px 24px -18px rgb(16 24 40 / 0.5);
   --shadow-2: 0 2px 6px rgb(16 24 40 / 0.08), 0 22px 44px -26px rgb(16 24 40 / 0.55);
+  --field: #ffffff;
+  --field-line: #d5d9e1;
   --glass: color-mix(in srgb, #ffffff 84%, transparent);
   --hero: radial-gradient(120% 130% at 8% 0%, #3466e0 0%, #1b4db1 38%, #5b3fa0 76%, #2a1a52 100%);
   --blue: #1b4db1;
@@ -43,6 +45,8 @@
     --control: #737a87;
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px -18px rgb(0 0 0 / 0.9);
     --shadow-2: 0 2px 8px rgb(0 0 0 / 0.55), 0 24px 48px -26px rgb(0 0 0 / 1);
+    --field: #1b2029;
+    --field-line: #39404c;
     --glass: color-mix(in srgb, #11141a 84%, transparent);
     --hero: radial-gradient(120% 130% at 8% 0%, #2a57c8 0%, #17408f 38%, #4a2f85 76%, #1a1033 100%);
     --blue: #8fb2ff;
@@ -67,6 +71,8 @@
     --control: #737a87;
     --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px -18px rgb(0 0 0 / 0.9);
     --shadow-2: 0 2px 8px rgb(0 0 0 / 0.55), 0 24px 48px -26px rgb(0 0 0 / 1);
+    --field: #1b2029;
+    --field-line: #39404c;
     --glass: color-mix(in srgb, #11141a 84%, transparent);
     --hero: radial-gradient(120% 130% at 8% 0%, #2a57c8 0%, #17408f 38%, #4a2f85 76%, #1a1033 100%);
     --blue: #8fb2ff;
@@ -243,9 +249,9 @@
     min-width: 0;
     min-height: 3rem;
     padding: 0.625rem 0.875rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--field-line);
     border-radius: 0.75rem;
-    background: var(--card);
+    background: var(--field);
     box-shadow: inset 0 1px 2px rgb(16 24 40 / 0.04);
     color: var(--ink);
     font-size: 1rem;
