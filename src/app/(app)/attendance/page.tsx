@@ -198,7 +198,7 @@ export default async function AttendancePage({
                   <span className="flex-1 font-semibold">
                     {GROUP_LABELS[list.service_group]}, {day(list.service_date)}
                   </span>
-                  <span className="font-semibold text-red">Check</span>
+                  <span className="font-semibold text-blue">Check</span>
                   <Icon name="next" className="size-5 text-muted" />
                 </Link>
               </li>
@@ -344,7 +344,7 @@ export default async function AttendancePage({
                       ) : null}
                       {canManage && list.status !== "submitted" && !approved ? (
                         <details className="pb-2">
-                          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-red">
+                          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue">
                             {list.taker_id ? "Change taker" : "Choose a taker"}
                           </summary>
                           <AssignTakerForm

@@ -191,11 +191,11 @@
     margin: 0.375rem 0;
   }
 
-  /* Links are red and plain; the underline comes back on hover so they stay
-     findable, and colour is never the only sign because they also sit apart
-     from the words around them. */
+  /* Links are blue and plain; the underline comes back on hover. Red is kept
+     for the few that need to stand out on their own, such as the one under
+     the Sign in button. */
   main a {
-    color: var(--red);
+    color: var(--blue);
     font-weight: 600;
     text-decoration: none;
   }

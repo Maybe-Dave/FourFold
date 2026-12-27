@@ -251,7 +251,7 @@ export default async function DashboardPage() {
           <h2>Last {trend.length} Sundays</h2>
           <TrendChart sundays={trend} />
           <details className="mt-2">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-red">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-blue">
               Show the numbers
             </summary>
             <table>
