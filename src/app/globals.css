@@ -258,17 +258,6 @@
     font-weight: 400;
   }
 
-  /* Chrome paints its own pale blue over a filled-in box; keep our own colours. */
-  main :is(input, select, textarea):is(:autofill, :-webkit-autofill) {
-    border: 1px solid var(--field-line);
-    -webkit-text-fill-color: var(--ink);
-    caret-color: var(--ink);
-    box-shadow:
-      inset 0 1px 2px rgb(16 24 40 / 0.04),
-      inset 0 0 0 100vmax var(--field);
-    transition: background-color 100000s 0s;
-  }
-
   main label:has(> :is([type="checkbox"], [type="radio"])) {
     display: flex;
     align-items: center;
@@ -368,4 +357,31 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* Chrome paints its own pale blue over a box it filled in, with !important in the
+   browser's own stylesheet. These rules sit outside every layer and repeat the
+   state selectors so our field colour wins. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+select:-webkit-autofill,
+textarea:-webkit-autofill {
+  background-color: var(--field) !important;
+  background-image: none !important;
+  box-shadow:
+    inset 0 1px 2px rgb(16 24 40 / 0.04),
+    inset 0 0 0 100rem var(--field) !important;
+  -webkit-box-shadow:
+    inset 0 1px 2px rgb(16 24 40 / 0.04),
+    inset 0 0 0 100rem var(--field) !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  caret-color: var(--ink);
+  transition: background-color 600000s 0s;
+}
+
+input:-webkit-autofill {
+  -webkit-appearance: none !important;
+  appearance: none !important;
 }
