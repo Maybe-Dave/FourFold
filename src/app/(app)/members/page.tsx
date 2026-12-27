@@ -5,6 +5,7 @@ import { requireActiveLogin } from "@/lib/auth";
 import { Icon } from "@/components/icons";
 import { shownPhone } from "@/lib/phone";
 import { MemberFilters, SearchBox } from "./member-filters";
+import { MemberSearchForm } from "./member-search-form";
 
 const STATUS_LABELS: Record<Enums<"member_status">, string> = {
   first_timer: "First timer",
@@ -137,7 +138,7 @@ export default async function MembersPage({
         ) : null}
       </div>
 
-      <form method="get" className="card mt-4 block! max-w-[52rem]! p-4">
+      <MemberSearchForm>
         <SearchBox value={query} />
         <MemberFilters active={activeFilters}>
           <label className="m-0!">
@@ -183,17 +184,19 @@ export default async function MembersPage({
             </select>
           </label>
         </MemberFilters>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button type="submit" className="w-full tablet:w-auto">
-            Search
-          </button>
-          {query || activeFilters > 0 ? (
+        {query || activeFilters > 0 ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <Link href="/members" className="text-muted">
               Clear
             </Link>
-          ) : null}
-        </div>
-      </form>
+          </div>
+        ) : null}
+        <noscript>
+          <button type="submit" className="mt-3 w-full tablet:w-auto">
+            Search
+          </button>
+        </noscript>
+      </MemberSearchForm>
 
       <p aria-live="polite" className="mt-6 mb-2 text-sm text-muted">
         {found}

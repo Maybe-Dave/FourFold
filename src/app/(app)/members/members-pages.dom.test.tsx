@@ -8,6 +8,7 @@ import MemberDetailPage from "./[id]/page";
 const mocks = vi.hoisted(() => ({
   requireActiveLogin: vi.fn(),
   rpc: vi.fn(),
+  replace: vi.fn(),
 }));
 
 vi.mock("@/lib/auth", () => ({
@@ -18,6 +19,7 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
+  useRouter: () => ({ replace: mocks.replace }),
 }));
 
 const USER_ID = "9a7f3805-a54b-4730-9da2-bd90e8a13390";
@@ -129,6 +131,43 @@ describe("the people list", () => {
     expect(
       screen.getByRole("link", { name: "Add a person" }).getAttribute("href")
     ).toBe("/members/new");
+  });
+
+  it("searches as the letters are typed, without a button", async () => {
+    vi.useFakeTimers();
+    configureLogin([{ role: "viewer" }]);
+    mocks.rpc.mockResolvedValue({ data: [MEMBER], error: null });
+
+    render(await MembersPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+    const box = screen.getByLabelText("Search by name or phone");
+    act(() => {
+      fireEvent.change(box, { target: { value: "bis" } });
+    });
+    expect(mocks.replace).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(mocks.replace).toHaveBeenCalledWith("/members?q=bis");
+    vi.useRealTimers();
+  });
+
+  it("applies a filter the moment it is chosen", async () => {
+    configureLogin([{ role: "viewer" }]);
+    mocks.rpc.mockResolvedValue({ data: [], error: null });
+
+    render(await MembersPage({ searchParams: Promise.resolve({ q: "bis" }) }));
+
+    act(() => {
+      fireEvent.change(screen.getByLabelText("Status"), {
+        target: { value: "member" },
+      });
+    });
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 20));
+    });
+    expect(mocks.replace).toHaveBeenCalledWith("/members?q=bis&status=member");
   });
 
   it("keeps the filters behind one button until it is pressed", async () => {
