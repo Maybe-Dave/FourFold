@@ -191,8 +191,16 @@
     margin: 0.375rem 0;
   }
 
+  /* Links are red and plain; the underline comes back on hover so they stay
+     findable, and colour is never the only sign because they also sit apart
+     from the words around them. */
   main a {
-    color: var(--blue);
+    color: var(--red);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  main a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }

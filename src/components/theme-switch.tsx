@@ -2,7 +2,14 @@
 
 import { useSyncExternalStore } from "react";
 import { Segmented } from "./switch";
-import { applyTheme, readTheme, THEMES, type Theme } from "./theme";
+import {
+  announceTheme,
+  applyTheme,
+  readTheme,
+  subscribeTheme,
+  THEMES,
+  type Theme,
+} from "./theme";
 
 const LABELS: Record<Theme, string> = {
   device: "Device",
@@ -10,16 +17,9 @@ const LABELS: Record<Theme, string> = {
   dark: "Dark",
 };
 
-const CHANGED = "fourfold-theme-changed";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener(CHANGED, onChange);
-  return () => window.removeEventListener(CHANGED, onChange);
-}
-
 export function ThemeSwitch() {
   const theme = useSyncExternalStore<Theme>(
-    subscribe,
+    subscribeTheme,
     readTheme,
     () => "device"
   );
@@ -36,7 +36,7 @@ export function ThemeSwitch() {
         }))}
         onChange={(next) => {
           applyTheme(next);
-          window.dispatchEvent(new Event(CHANGED));
+          announceTheme();
         }}
       />
     </section>

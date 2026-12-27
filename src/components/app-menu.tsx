@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { findSection, isWithin, type Navigation } from "@/lib/navigation";
 import { Brand } from "./brand";
 import { Icon, type IconName } from "./icons";
+import { ThemeButton } from "./theme-button";
 
 const FOCUS = "focus-visible:-outline-offset-2";
 
@@ -105,17 +106,20 @@ export function AppMenu({
         <Link href="/dashboard" className="flex min-h-12 items-center">
           <Brand />
         </Link>
-        <Link
-          href="/notifications"
-          aria-current={onNotifications ? "page" : undefined}
-          className={`relative -mr-3 grid size-12 place-items-center ${
-            onNotifications ? "text-blue" : "text-ink"
-          }`}
-        >
-          <Icon name="bell" />
-          <span className="sr-only">Notifications</span>
-          <UnreadBadge count={unread} className="absolute top-1 right-0.5" />
-        </Link>
+        <div className="-mr-3 flex items-center">
+          <ThemeButton className="size-12" />
+          <Link
+            href="/notifications"
+            aria-current={onNotifications ? "page" : undefined}
+            className={`relative grid size-12 place-items-center ${
+              onNotifications ? "text-blue" : "text-ink"
+            }`}
+          >
+            <Icon name="bell" />
+            <span className="sr-only">Notifications</span>
+            <UnreadBadge count={unread} className="absolute top-1 right-0.5" />
+          </Link>
+        </div>
       </header>
 
       <nav
@@ -144,10 +148,14 @@ export function AppMenu({
           current={onNotifications}
           badge={unread}
         />
+        <ThemeButton
+          className="mt-auto w-full rounded-lg py-2 hover:bg-surface computer:justify-start computer:px-3"
+          showLabel
+        />
         <Link
           href="/account"
           aria-current={onAccount ? "page" : undefined}
-          className={`mt-auto flex min-h-12 flex-col justify-center rounded-lg px-1 py-2 text-center text-xs computer:px-3 computer:text-left computer:text-base ${FOCUS} ${
+          className={`flex min-h-12 flex-col justify-center rounded-lg px-1 py-2 text-center text-xs computer:px-3 computer:text-left computer:text-base ${FOCUS} ${
             onAccount ? "bg-blue-tint text-blue" : "text-ink hover:bg-surface"
           }`}
         >
