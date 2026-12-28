@@ -73,6 +73,31 @@ To change the schedule later, run `select cron.unschedule('fourfold-notification
 and schedule it again. The service role key is sensitive — keep this SQL out of
 the repo.
 
+## 5b. Keep the app warm
+
+A free Vercel function goes to sleep when nobody uses it, and the next person to
+open the app waits one to three seconds while it wakes. Measured from Lagos in
+December 2026: a warm page answered in about 0.6 s, the first page after a sleep
+took 1.0 to 1.5 s, and the first one after a new deploy took 2.8 s.
+
+A small call every five minutes keeps it awake. It also keeps the Supabase
+project itself from pausing, which the free plan does after a week of no use.
+In the **SQL editor**, run this once:
+
+```sql
+select cron.schedule(
+  'fourfold-keep-warm',
+  '*/5 * * * *',
+  $$
+    select net.http_get(url := 'https://<your-app-address>/api/health');
+  $$
+);
+```
+
+`/api/health` needs no key and makes one small database call, so it wakes the
+app and its database connection together. To stop it:
+`select cron.unschedule('fourfold-keep-warm');`
+
 ## 6. Give the web app the public key
 
 Add the VAPID public key where the app reads it:

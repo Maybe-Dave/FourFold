@@ -23,6 +23,9 @@ skipped — the records include home addresses and children's details.
 - [ ] Deploy the `send-notifications` edge function to the new project and set its
       secrets there; add the cron schedule (`*/10 * * * *`) and enable `pg_cron` +
       `pg_net`.
+- [ ] Add the keep-warm schedule as well, so the first person to open the app in
+      the morning does not wait for a cold start. See **Keep the app warm** in
+      `supabase/functions/README.md`.
 
 ## 3. Rotate every secret that was shared during the build
 
