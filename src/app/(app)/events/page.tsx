@@ -6,8 +6,6 @@ import {
   type Option,
 } from "./events-forms";
 
-export const instant = false;
-
 type Audience = { type: "unit" | "department"; name: string };
 
 function formatWhen(startsAt: string, endsAt: string | null): string {

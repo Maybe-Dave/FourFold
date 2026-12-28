@@ -10,8 +10,6 @@ import {
   TakeFollowUpForm,
 } from "./welfare-forms";
 
-export const instant = false;
-
 const GROUP_LABELS: Record<Enums<"service_group">, string> = {
   adults: "Adults",
   teens: "Teenagers",

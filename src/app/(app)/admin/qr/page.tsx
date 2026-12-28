@@ -5,8 +5,6 @@ import { registrationUrl } from "@/lib/registration";
 import QRCode from "qrcode";
 import { PrintButton } from "./print-button";
 
-export const instant = false;
-
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 // A local copy may run without the setting, and then uses its own address.

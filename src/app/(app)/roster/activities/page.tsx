@@ -4,8 +4,6 @@ import { redirect } from "next/navigation";
 import { requireActiveLogin } from "@/lib/auth";
 import { AddActivityForm, EditActivityForm } from "../roster-forms";
 
-export const instant = false;
-
 export default async function ActivitiesPage() {
   const { supabase } = await requireActiveLogin();
 

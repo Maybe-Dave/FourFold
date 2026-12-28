@@ -7,8 +7,6 @@ import { formatDay, lagosToday } from "@/lib/dates";
 import { Bars } from "./bars";
 import { TrendChart } from "./trend-chart";
 
-export const instant = false;
-
 type Sunday = {
   service_date: string;
   adults: number;

@@ -5,8 +5,6 @@ import { SignOut } from "@/components/sign-out";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { getNavigationContext } from "@/lib/navigation-context";
 
-export const instant = false;
-
 export default async function AccountPage() {
   const { supabase, login, unitIds, navigation, roleSummary } =
     await getNavigationContext();

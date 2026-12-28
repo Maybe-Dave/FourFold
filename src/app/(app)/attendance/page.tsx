@@ -9,8 +9,6 @@ import {
   CreateServiceForm,
 } from "./attendance-forms";
 
-export const instant = false;
-
 const GROUPS = ["adults", "teens", "children"] as const;
 const STATUS_LABELS: Record<Enums<"attendance_list_status">, string> = {
   open: "Not sent yet",

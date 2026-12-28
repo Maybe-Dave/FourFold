@@ -3,8 +3,6 @@ import { requireEditorOrSuperAdmin } from "@/lib/auth";
 import { Icon } from "@/components/icons";
 import { MemberForm } from "../member-form";
 
-export const instant = false;
-
 export default async function NewMemberPage() {
   const { supabase } = await requireEditorOrSuperAdmin();
   const { data: units, error } = await supabase

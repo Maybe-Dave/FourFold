@@ -1,8 +1,6 @@
 import { requireSuperAdmin } from "@/lib/auth";
 import { LoginManagement } from "./login-management";
 
-export const instant = false;
-
 export default async function AdminLoginsPage() {
   const { supabase } = await requireSuperAdmin();
   const [

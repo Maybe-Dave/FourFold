@@ -19,8 +19,6 @@ const STATUS_STYLES: Record<Enums<"member_status">, string> = {
   inactive: "bg-control text-muted",
 };
 
-export const instant = false;
-
 type SearchParams = {
   q?: string | string[];
   unit?: string | string[];

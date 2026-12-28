@@ -12,8 +12,6 @@ import {
   type PersonOption,
 } from "./roster-forms";
 
-export const instant = false;
-
 const KIND_LABELS: Record<Enums<"service_kind">, string> = {
   sunday: "Sunday",
   midweek: "Midweek",

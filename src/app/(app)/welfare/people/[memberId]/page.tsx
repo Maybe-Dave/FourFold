@@ -10,8 +10,6 @@ import {
   ResultButtons,
 } from "../../welfare-forms";
 
-export const instant = false;
-
 const ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

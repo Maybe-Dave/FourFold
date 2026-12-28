@@ -4,8 +4,6 @@ import { formatDate, formatDay, lagosToday } from "@/lib/dates";
 import { shownPhone } from "@/lib/phone";
 import { loadMember, loadSundays } from "./load";
 
-export const instant = false;
-
 const STATUS_LABELS = {
   first_timer: "First timer",
   member: "Member",

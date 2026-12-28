@@ -1,8 +1,6 @@
 import { requireEditorOrSuperAdmin } from "@/lib/auth";
 import { RegistrationQueue } from "./registration-queue";
 
-export const instant = false;
-
 type Candidate = {
   id: string;
   full_name: string;

@@ -11,8 +11,6 @@ import {
 } from "../../mutation-forms";
 import { loadMember } from "../load";
 
-export const instant = false;
-
 export default async function EditMemberPage({
   params,
 }: {

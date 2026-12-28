@@ -4,8 +4,6 @@ import { getVapidPublicKey } from "@/lib/env";
 import { MarkAllReadForm, MarkReadForm } from "./notifications-forms";
 import { PushToggle } from "./push-toggle";
 
-export const instant = false;
-
 function formatWhen(sendAt: string): string {
   return new Intl.DateTimeFormat("en-NG", {
     weekday: "short",

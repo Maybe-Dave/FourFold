@@ -4,8 +4,6 @@ import { GROUP_LABELS } from "@/lib/attendance-draft";
 import { requireActiveLogin } from "@/lib/auth";
 import { formatDay, lagosToday } from "@/lib/dates";
 
-export const instant = false;
-
 export default async function AttendanceTotalsPage() {
   const { supabase } = await requireActiveLogin();
   const { data: totals, error } = await supabase.rpc(
