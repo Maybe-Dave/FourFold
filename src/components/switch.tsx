@@ -65,7 +65,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`m-0! min-h-11! flex-1 rounded-lg px-3! text-sm! ${
+          className={`m-0! min-h-11! flex-auto basis-auto whitespace-nowrap rounded-lg px-4! text-sm! ${
             value === option.value
               ? "border-transparent! bg-card! text-ink!"
               : "border-transparent! bg-transparent! text-muted! shadow-none!"
