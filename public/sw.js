@@ -5,6 +5,11 @@
 // 2. Shows a notification when a push arrives, and opens its page on click.
 
 const OFFLINE_CACHE = "fourfold-offline";
+// The app's own files, kept so a second visit does not fetch them again.
+// Each file name holds a fingerprint, so a saved file is never the wrong one.
+const FILE_CACHE = "fourfold-files";
+// Enough for a few versions of the app; the oldest go first.
+const FILE_LIMIT = 150;
 const OFFLINE_PAGE = "/offline";
 const LOGO = "/foursquare-logo.png";
 const LIST_PAGE = /^\/attendance\/lists\/([0-9a-f-]{36})$/i;
@@ -93,11 +98,27 @@ self.addEventListener("fetch", (event) => {
   const { origin, pathname } = new URL(request.url);
   if (origin !== self.location.origin) return;
   if (pathname === LOGO || pathname.startsWith("/_next/static/")) {
-    event.respondWith(
-      caches.match(request.url).then((saved) => saved || fetch(request))
-    );
+    event.respondWith(openFile(request));
   }
 });
+
+// One of the app's own files. A saved copy is used at once; anything new is
+// saved as it arrives, so the next visit does not go to the network for it.
+async function openFile(request) {
+  const saved = await caches.match(request.url);
+  if (saved) return saved;
+
+  const response = await fetch(request);
+  if (response.ok && response.status === 200) {
+    const cache = await caches.open(FILE_CACHE);
+    await cache.put(request.url, response.clone());
+    const keys = await cache.keys();
+    for (const old of keys.slice(0, Math.max(0, keys.length - FILE_LIMIT))) {
+      await cache.delete(old);
+    }
+  }
+  return response;
+}
 
 self.addEventListener("push", (event) => {
   let payload = {};
